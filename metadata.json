@@ -1,0 +1,6 @@
+{
+  "name": "Hasta aquí mi carrito — Esteban Daudén",
+  "description": "La última campaña de Esteban Daudén: cuatro años de campañas, equipo, recuerdos y comentarios con easter egg tropical de Nicaragua y buscaminas volcánico.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

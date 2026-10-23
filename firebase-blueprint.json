@@ -1,0 +1,31 @@
+{
+  "entities": {
+    "Comment": {
+      "title": "Comment",
+      "description": "Comentario sencillo con texto y fecha de publicación",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "El texto del comentario",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha y hora de publicación en formato ISO"
+        }
+      },
+      "required": ["text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/Comment"
+      },
+      "description": "Colección de comentarios públicos en orden cronológico inverso sin requerir autenticación"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Regla global por defecto denegada
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['text', 'createdAt'])
+        && data.keys().hasOnly(['text', 'createdAt', 'id'])
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 1000
+        && data.createdAt is string
+        && (!('id' in data) || (data.id is string && data.id.size() <= 128));
+    }
+
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isValidId(commentId) && isValidComment(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
