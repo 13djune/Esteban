@@ -1,313 +1,501 @@
 import React, { useState, useRef, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { gsap } from 'gsap';
-import { playVictorySound, playDuckSound } from '../utils/audio';
+import {
+  ShoppingBag,
+  Users,
+  Clock,
+  Plane,
+  Heart,
+  Check,
+  Luggage,
+  Stamp,
+  MapPin,
+} from 'lucide-react';
+import { playVictorySound } from '../utils/audio';
 
 interface CheckoutSectionProps {
-  isTropicalMode: boolean;
-  onToast: (msg: string) => void;
   onOpenModal: (content: { title: string; body: React.ReactNode }) => void;
 }
 
-const EVASIVE_QUOTES = [
-  '¡Uy, casi me pillas! 💨',
-  '¡Más rápido que un cambio de banner a las 18:59! 🏃‍♂️',
-  '¡Ni Microsoft Teams me retiene a las 16:45! ⏰',
-  '¡Por los pelos! Pero sigo corriendo... ⚡',
-  '¡Que soy un Web Merchandiser escurridizo! 🪄',
-  '¡Demasiado lento con el ratón! 🖱️',
-  '¡A las 16:45 salgo pitando! 🏃💨',
-  '¡Caaasi! ¡Un intento más! 🎯',
+const RECEIPT_ITEMS = [
+  {
+    id: 'campanas',
+    qty: '04',
+    label: 'Años de campañas y portadas',
+    price: 'INCLUIDO',
+    icon: ShoppingBag,
+  },
+  {
+    id: 'equipo',
+    qty: '06',
+    label: 'Compañeros de la 2ª planta',
+    price: 'ORO PURO',
+    icon: Users,
+  },
+  {
+    id: 'cierres',
+    qty: '99+',
+    label: 'Versiones v9 salvadas a las 18:59',
+    price: 'INVITADO',
+    icon: Clock,
+  },
+  {
+    id: 'maleta',
+    qty: '01',
+    label: 'Maleta llena rumbo a Nicaragua',
+    price: 'FACTURADA',
+    icon: Luggage,
+  },
+  {
+    id: 'carino',
+    qty: '100%',
+    label: 'Cariño y recuerdos para siempre',
+    price: '0,00 €',
+    icon: Heart,
+  },
 ];
 
-export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
-  isTropicalMode,
-  onToast,
-  onOpenModal,
-}) => {
-  const [quoteIndex, setQuoteIndex] = useState<number | null>(null);
-  const [caughtSuccessfully, setCaughtSuccessfully] = useState(false);
-  const lastDodgeTimeRef = useRef(0);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const quoteBubbleRef = useRef<HTMLSpanElement | null>(null);
-  const currentPosRef = useRef({ x: 0, y: 0 });
+const STAMP_LABELS = [
+  'Pagado en risas',
+  'Aprobado 2ª planta',
+  'Destino Nicaragua',
+];
 
-  // Evasive Dodge Logic: GSAP-driven agile dodge with arcade spring
-  const handleProximityDodge = (e: React.MouseEvent | React.TouchEvent) => {
-    if (caughtSuccessfully) return;
+const DODGE_LABELS = [
+  'No te vayas, quédate',
+  'Casi me pillas',
+  '¡Que sale el vuelo!',
+  '¡Ni con Teams me alcanzas!',
+  'Rumbo a Nicaragua',
+  'Demasiado lento',
+];
 
-    const now = Date.now();
-    // Allow a small 280ms window where a super-fast click can land (tricky but not impossible!)
-    if (now - lastDodgeTimeRef.current < 280) {
-      return;
-    }
-    lastDodgeTimeRef.current = now;
+const ReceiptEdge: React.FC<{ flip?: boolean }> = ({ flip = false }) => (
+  <svg
+    viewBox="0 0 420 14"
+    preserveAspectRatio="none"
+    className={`w-full h-3.5 block ${flip ? 'rotate-180' : ''}`}
+    aria-hidden="true"
+  >
+    <polygon
+      fill="#FFFFFF"
+      points="0,14 10,0 20,14 30,0 40,14 50,0 60,14 70,0 80,14 90,0 100,14 110,0 120,14 130,0 140,14 150,0 160,14 170,0 180,14 190,0 200,14 210,0 220,14 230,0 240,14 250,0 260,14 270,0 280,14 290,0 300,14 310,0 320,14 330,0 340,14 350,0 360,14 370,0 380,14 390,0 400,14 410,0 420,14"
+    />
+  </svg>
+);
 
-    playDuckSound();
+export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal }) => {
+  const [checkedIds, setCheckedIds] = useState<string[]>(() =>
+    RECEIPT_ITEMS.map((item) => item.id)
+  );
+  const [stampIdx, setStampIdx] = useState(0);
+  const [dodgeCount, setDodgeCount] = useState(0);
+  const posRef = useRef({ x: 0, y: 0 });
+  const stayBtnRef = useRef<HTMLButtonElement | null>(null);
+  const stampRef = useRef<HTMLButtonElement | null>(null);
+  const planeRef = useRef<HTMLSpanElement | null>(null);
 
-    // Random quote
-    setQuoteIndex((prev) => ((prev ?? 0) + 1) % EVASIVE_QUOTES.length);
+  // Smooth continuous flight animation for the little plane across MAD / MGA
+  useEffect(() => {
+    if (!planeRef.current) return;
+    const tween = gsap.fromTo(
+      planeRef.current,
+      { x: -34 },
+      {
+        x: 34,
+        duration: 2.6,
+        repeat: -1,
+        ease: 'power1.inOut',
+        yoyo: true,
+      }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, []);
 
-    // Wide, erratic evasive leap away from current position
-    const arenaX = 220;
-    const arenaY = 55;
+  const toggleItem = (id: string) => {
+    setCheckedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
-    let newX = (Math.random() * 2 - 1) * arenaX;
-    let newY = (Math.random() * 2 - 1) * arenaY;
-
-    if (Math.abs(newX - currentPosRef.current.x) < 80) {
-      newX = newX > 0 ? -arenaX * 0.8 : arenaX * 0.8;
-    }
-
-    currentPosRef.current = { x: newX, y: newY };
-
-    if (buttonRef.current) {
-      gsap.to(buttonRef.current, {
-        x: newX,
-        y: newY,
-        rotation: (Math.random() - 0.5) * 22,
-        duration: 0.24,
-        ease: 'back.out(2)',
-      });
-    }
-
-    if (quoteBubbleRef.current) {
+  const handleStampPunch = () => {
+    setStampIdx((prev) => (prev + 1) % STAMP_LABELS.length);
+    if (stampRef.current) {
       gsap.fromTo(
-        quoteBubbleRef.current,
-        { scale: 0.7, opacity: 0, y: 10 },
-        { scale: 1, opacity: 1, y: 0, duration: 0.28, ease: 'back.out(2)' }
+        stampRef.current,
+        { scale: 1.45, rotate: -6 },
+        { scale: 1, rotate: 10, duration: 0.42, ease: 'back.out(2.2)' }
       );
     }
   };
 
-  const handleCatchClick = () => {
-    setCaughtSuccessfully(true);
+  const dodgeStayButton = () => {
+    const prev = posRef.current;
+    // Generate a lively new offset at least 90px away within safe bounds
+    let nextX = 0;
+    let nextY = 0;
+    for (let tries = 0; tries < 8; tries++) {
+      nextX = Math.round((Math.random() - 0.5) * 300);
+      nextY = Math.round((Math.random() - 0.5) * 140);
+      if (Math.hypot(nextX - prev.x, nextY - prev.y) > 95) break;
+    }
+    const nextRot = Math.round((Math.random() - 0.5) * 14);
+    posRef.current = { x: nextX, y: nextY };
+    setDodgeCount((c) => c + 1);
+
+    if (stayBtnRef.current) {
+      gsap.to(stayBtnRef.current, {
+        x: nextX,
+        y: nextY,
+        rotate: nextRot,
+        duration: 0.32,
+        ease: 'back.out(1.7)',
+      });
+    }
+  };
+
+  const handleFinishCheckout = () => {
     playVictorySound();
     confetti({
-      particleCount: 110,
-      spread: 90,
-      origin: { y: 0.6 },
-      colors: ['#ffd500', '#ef4444', '#10b981', '#3b82f6', '#ffffff'],
-    });
-
-    onOpenModal({
-      title: '¡HAS ATRAPADO A ESTEBAN!',
-      body: (
-        <div className="text-center space-y-4 py-3">
-          <div className="w-16 h-16 mx-auto rounded-full bg-yellow-400 text-3xl flex items-center justify-center shadow-lg animate-bounce">
-            🤝
-          </div>
-
-          <div className="text-xs font-mono font-bold tracking-widest text-amber-800 uppercase">
-            RETO DEL EQUIPO SUPERADO: ESTEBAN NO SE VA SIN SU DESPEDIDA
-          </div>
-
-          <h3 className="font-['Barlow_Condensed'] text-3xl md:text-4xl font-black text-gray-900 leading-tight">
-            «¡VALE, ME RINDO! ME QUEDARÍA MIL AÑOS CON VOSOTROS...»
-          </h3>
-
-          <p className="text-sm md:text-base text-gray-700 leading-relaxed max-w-md mx-auto">
-            {isTropicalMode
-              ? 'Maje, me habéis tocado el corazón. Pero la próxima ronda de cafecito de Matagalpa o cervezas bien frías la pago yo con todo el cariño de estos 4 años.'
-              : 'Habéis conseguido lo imposible: frenar a un Web Merchandiser antes de salir. No hay catálogo ni campaña que iguale a las personas de este equipo. ¡La próxima ronda corre de mi cuenta!'}
-          </p>
-
-          <div className="p-3.5 bg-yellow-50 rounded-xl border border-yellow-300 text-xs text-yellow-900 font-bold">
-            ❤️ Cuatro años inolvidables con los mejores compañeros de Fnac.
-          </div>
-        </div>
-      ),
-    });
-  };
-
-  const handleFinalCheckout = () => {
-    confetti({
       particleCount: 120,
-      spread: 90,
-      origin: { y: 0.5 },
-      colors: isTropicalMode
-        ? ['#0067c6', '#ffffff', '#ffd500', '#10b981', '#f97316']
-        : ['#ffd500', '#191919', '#f5b7c4', '#c8c3ed', '#ffffff'],
+      spread: 85,
+      origin: { y: 0.6 },
+      colors: ['#FFCC00', '#111111', '#FFFFFF', '#C9C0EC'],
     });
 
     onOpenModal({
-      title: '¡GRACIAS POR TODO!',
+      title: 'Pedido cerrado con gratitud',
       body: (
-        <div className="text-center space-y-4 py-2">
-          <div className="text-xs font-mono font-bold tracking-widest text-amber-800 uppercase">
-            PEDIDO ENTREGADO EN EL DEPARTAMENTO DE RECUERDOS
-          </div>
-          <p className="text-sm md:text-base text-gray-800 leading-relaxed max-w-md mx-auto">
-            {isTropicalMode
-              ? 'El mejor producto que me llevo de estos cuatro años son las personas. ¡Nos vemos en la próxima campaña o con un buen cafecito pinolero!'
-              : 'El mejor producto que me llevo de estos cuatro años son las personas. Gracias por cada café, cada risa entre urgencias y cada proyecto compartido.'}
+        <div className="space-y-4 text-[#111111]">
+          <p className="text-base leading-relaxed">
+            Gracias de corazón a todo el equipo de la 2ª planta por estos cuatro años en Fnac. Me marcho a Nicaragua con la mochila llena de cariño, aprendizaje y muchas ganas de seguir conectados al otro lado del charco.
           </p>
-          <p className="font-['Barlow_Condensed'] text-2xl font-black text-gray-900 pt-2">
-            Nos vemos en la próxima campaña.<br />
-            O en la próxima cerveza.
-          </p>
-          <div className="pt-2">
-            <a
-              href="#inicio"
-              className="inline-block px-6 py-2.5 bg-[#191919] hover:bg-neutral-800 text-white text-xs font-bold rounded-lg transition-transform active:scale-95 shadow"
-            >
-              Volver al inicio ➔
-            </a>
+          <div className="p-4 bg-[#F4F4F5] border-2 border-dashed border-[#111111] font-mono-tabular text-xs space-y-1.5">
+            <p className="font-bold uppercase">Comprobante de embarque y despedida</p>
+            <p>Referencia: ESTEBAN-2022-2026</p>
+            <p>Destino: Nicaragua (envío internacional)</p>
+            <p>Artículos facturados: {checkedIds.length} / {RECEIPT_ITEMS.length} en la maleta</p>
+            <p>Estado: Siempre a un mensaje o videollamada</p>
           </div>
         </div>
       ),
     });
   };
+
+  const handleStayClick = () => {
+    confetti({
+      particleCount: 70,
+      spread: 70,
+      origin: { y: 0.65 },
+      colors: ['#FFCC00', '#111111', '#FFFFFF'],
+    });
+
+    onOpenModal({
+      title: '¡Lo conseguiste! Me has pillado',
+      body: (
+        <div className="space-y-4 text-[#111111]">
+          <p className="text-base leading-relaxed font-medium">
+            Menudos reflejos, ni el último briefing del viernes corría tan rápido. Si pudiera quedarme un rato más en la 2ª planta con vosotros, lo haría sin pensarlo dos veces.
+          </p>
+          <p className="text-sm sm:text-base text-[#52525B] leading-relaxed">
+            Aunque el billete a Nicaragua ya tiene fecha, os llevo conmigo en cada buen recuerdo. Prometo videollamadas, fotos desde allí y pasar a daros un abrazo enorme en cuanto pise de nuevo Madrid.
+          </p>
+          <div className="p-3.5 bg-[#FFCC00] border-2 border-[#111111] font-mono-tabular text-xs font-bold uppercase text-center">
+            Vale desbloqueado: hueco reservado siempre en la 2ª planta
+          </div>
+        </div>
+      ),
+    });
+  };
+
+  const currentDodgeLabel =
+    DODGE_LABELS[Math.min(dodgeCount, DODGE_LABELS.length - 1)];
 
   return (
-    <section
-      className={`section checkout-section py-24 text-center relative overflow-hidden transition-colors duration-500 ${
-        isTropicalMode ? 'bg-[#0067c6] text-white' : 'bg-[#ffd500] text-[#191919]'
-      }`}
-      id="checkout"
-    >
-      <div className="wrap max-w-4xl mx-auto px-6 relative z-10">
-        <div className="eyebrow inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest opacity-80 mb-4">
-          11 / El último checkout
-        </div>
+    <>
+      {/* CIERRE AMARILLO CON TICKET DINÁMICO Y BOTÓN ESCURRIDIZO */}
+      <section id="checkout" className="bg-[#FFCC00] text-[#111111] py-20 md:py-28 overflow-x-clip">
+        <div className="max-w-[1100px] mx-auto px-5 sm:px-8 text-center">
+          <h2 className="font-display text-6xl sm:text-7xl md:text-8xl uppercase leading-[0.92] text-[#111111]">
+            Todo lo bueno.
+            <br />
+            Me lo llevo.
+          </h2>
 
-        <h2 className="font-['Barlow_Condensed'] text-6xl sm:text-8xl md:text-9xl font-black tracking-tight leading-[0.88] m-0">
-          TODO LO BUENO.
-          <br />
-          <span
-            className="block text-transparent"
-            style={{
-              WebkitTextStroke: isTropicalMode ? '2px white' : '2px #191919',
-            }}
-          >
-            ME LO LLEVO.
-          </span>
-        </h2>
-
-        <p className="mt-6 text-sm md:text-base leading-relaxed max-w-lg mx-auto opacity-90">
-          Gracias por las personas que he conocido, por las experiencias, por las risas entre urgencias y por todo lo aprendido. Me voy con mucho más de lo que traje.
-        </p>
-
-        {/* Paper Receipt Card */}
-        <div className="w-full max-w-xs bg-white text-[#191919] mx-auto mt-10 mb-8 p-6 rounded-lg shadow-xl -rotate-2 relative border border-black/10">
-          <div className="text-center font-['Barlow_Condensed'] text-2xl font-black tracking-tight leading-tight">
-            RESUMEN DEL CARRITO
-          </div>
-          <p className="text-[10px] font-mono text-gray-500 uppercase tracking-wider text-center mt-1">
-            ESTEBAN DAUDÉN · FNAC ESPAÑA · 2022—2026
+          <p className="text-base sm:text-lg text-[#111111] font-medium max-w-xl mx-auto mt-5 leading-relaxed">
+            Cuatro años resumidos en un último ticket de despedida rumbo a Nicaragua. Pulsa los artículos para meterlos en la maleta o cambia el sello del ticket.
           </p>
 
-          <div className="my-4 py-3 border-y border-dashed border-gray-400 space-y-2 font-mono text-xs text-left">
-            <div className="flex justify-between">
-              <span>4 años de experiencias</span>
-              <span className="font-bold">✓</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Risas entre campañas</span>
-              <span className="font-bold">✓</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Aprendizajes para siempre</span>
-              <span className="font-bold">∞</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Personas increíbles</span>
-              <span className="font-bold">♥</span>
+          {/* Dynamic serrated thermal receipt + boarding pass keepsake */}
+          <div className="mt-12 mb-14 flex justify-center">
+            <div className="relative w-full max-w-[445px] -rotate-1 hover:rotate-0 transition-transform duration-300 text-left drop-shadow-[0_18px_24px_rgba(17,17,17,0.22)]">
+              <ReceiptEdge />
+
+              <div className="bg-white text-[#111111] px-6 sm:px-8 py-6 relative overflow-hidden">
+                {/* Top brand + live counter header */}
+                <div className="flex items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#111111]/25">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center justify-center w-9 h-9 bg-[#111111] text-[#FFCC00] font-display text-base uppercase -rotate-3 shrink-0 select-none">
+                      fnac
+                    </span>
+                    <div>
+                      <p className="font-display text-2xl uppercase leading-none text-[#111111]">
+                        Resumen del carrito
+                      </p>
+                      <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#52525B] mt-1">
+                        Ticket Nº 04-2026 / 2ª Planta
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 bg-[#FFCC00] text-[#111111] border border-[#111111] font-mono-tabular text-[10px] font-bold uppercase px-2 py-1 shrink-0">
+                    <Luggage className="w-3.5 h-3.5" aria-hidden="true" />
+                    {checkedIds.length}/{RECEIPT_ITEMS.length}
+                  </span>
+                </div>
+
+                {/* Animated boarding route strip: MAD / MGA with flying plane */}
+                <div className="my-4 bg-[#111111] text-white px-4 py-3.5 flex items-center justify-between gap-2 font-mono-tabular">
+                  <div>
+                    <span className="inline-flex items-center gap-1 text-[9px] uppercase text-[#A1A1AA]">
+                      <MapPin className="w-3 h-3 text-[#FFCC00]" aria-hidden="true" />
+                      Origen
+                    </span>
+                    <span className="block font-display text-2xl uppercase tracking-wide text-white leading-none mt-0.5">
+                      MAD
+                    </span>
+                    <span className="block text-[10px] text-[#D4D4D8]">Fnac 2ª Planta</span>
+                  </div>
+
+                  <div className="flex flex-col items-center px-2 flex-1">
+                    <span className="text-[9px] uppercase tracking-widest text-[#FFCC00] font-bold">
+                      VUELO DIRECTO
+                    </span>
+                    <div className="relative w-full max-w-[110px] flex items-center justify-center my-1.5">
+                      <div className="w-full border-b-2 border-dashed border-[#FFCC00]/60" />
+                      <span
+                        ref={planeRef}
+                        className="absolute inline-flex items-center justify-center bg-[#111111] px-1 text-[#FFCC00]"
+                        aria-hidden="true"
+                      >
+                        <Plane className="w-4 h-4 rotate-45" />
+                      </span>
+                    </div>
+                    <span className="text-[9px] text-[#A1A1AA] uppercase">Sin devolución</span>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="inline-flex items-center justify-end gap-1 text-[9px] uppercase text-[#A1A1AA]">
+                      Destino
+                      <MapPin className="w-3 h-3 text-[#FFCC00]" aria-hidden="true" />
+                    </span>
+                    <span className="block font-display text-2xl uppercase tracking-wide text-[#FFCC00] leading-none mt-0.5">
+                      MGA
+                    </span>
+                    <span className="block text-[10px] text-[#D4D4D8]">Nicaragua</span>
+                  </div>
+                </div>
+
+                {/* Interactive itemized cart rows with icons */}
+                <div className="py-3 border-b-2 border-dashed border-[#111111]/25">
+                  <div className="flex items-center justify-between font-mono-tabular text-[10px] uppercase tracking-wider text-[#71717A] pb-2">
+                    <span>Pulsa cada artículo para facturar</span>
+                    <span>Importe</span>
+                  </div>
+                  <ul className="space-y-2 font-mono-tabular text-xs">
+                    {RECEIPT_ITEMS.map((item) => {
+                      const IconComp = item.icon;
+                      const isChecked = checkedIds.includes(item.id);
+
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => toggleItem(item.id)}
+                            className={`w-full flex items-center justify-between gap-3 px-2 py-2 border transition-all cursor-pointer text-left ${
+                              isChecked
+                                ? 'bg-white border-[#111111]/25 hover:border-[#111111] hover:-translate-y-0.5'
+                                : 'bg-[#F4F4F5] border-transparent opacity-60 hover:opacity-90'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-6 h-6 shrink-0 flex items-center justify-center border border-[#111111] transition-colors ${
+                                  isChecked
+                                    ? 'bg-[#FFCC00] text-[#111111]'
+                                    : 'bg-white text-[#71717A]'
+                                }`}
+                              >
+                                <IconComp className="w-3.5 h-3.5" aria-hidden="true" />
+                              </span>
+                              <span
+                                className={`text-[11px] sm:text-xs leading-snug ${
+                                  isChecked
+                                    ? 'text-[#111111] font-medium'
+                                    : 'text-[#71717A] line-through'
+                                }`}
+                              >
+                                <strong className="mr-1.5">{item.qty}x</strong>
+                                {item.label}
+                              </span>
+                            </span>
+
+                            <span className="inline-flex items-center gap-1.5 shrink-0">
+                              <span className="font-bold text-[#111111] text-[10px]">
+                                {item.price}
+                              </span>
+                              <span
+                                className={`w-4 h-4 flex items-center justify-center border border-[#111111] ${
+                                  isChecked ? 'bg-[#111111] text-[#FFCC00]' : 'bg-white text-transparent'
+                                }`}
+                                aria-hidden="true"
+                              >
+                                <Check className="w-3 h-3" strokeWidth={3} />
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                {/* Subtotal + Interactive Ink Stamp */}
+                <div className="py-4 border-b-2 border-dashed border-[#111111]/25 relative">
+                  <div className="flex items-center justify-between font-mono-tabular text-[11px] text-[#52525B] mb-1.5">
+                    <span>Envío internacional a Nicaragua</span>
+                    <span className="font-bold text-[#111111]">GRATIS</span>
+                  </div>
+                  <div className="flex items-center justify-between font-mono-tabular text-[11px] text-[#52525B] mb-3">
+                    <span>Descuento por equipazo</span>
+                    <span className="font-bold text-[#111111]">-100%</span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between pt-2 border-t border-[#E4E4E7]">
+                    <span className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#111111]">
+                      Total a llevar
+                    </span>
+                    <span className="font-display text-4xl uppercase text-[#111111] leading-none">
+                      {checkedIds.length === RECEIPT_ITEMS.length
+                        ? 'Invaluable'
+                        : `${checkedIds.length} recuerdos`}
+                    </span>
+                  </div>
+
+                  {/* Interactive clickable ink stamp */}
+                  <button
+                    ref={stampRef}
+                    type="button"
+                    onClick={handleStampPunch}
+                    title="Pulsa para cambiar el sello"
+                    className="absolute -top-2.5 right-6 sm:right-10 rotate-[10deg] border-2 border-[#111111] bg-[#FFCC00] hover:bg-[#111111] hover:text-[#FFCC00] text-[#111111] px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm"
+                  >
+                    <Stamp className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="font-display text-xs uppercase leading-none">
+                      {STAMP_LABELS[stampIdx]}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Perforated stub cut-outs & barcode */}
+                <div className="relative py-4 text-center">
+                  <span
+                    className="absolute -left-9 top-0 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FFCC00]"
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="absolute -right-9 top-0 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FFCC00]"
+                    aria-hidden="true"
+                  />
+
+                  <div
+                    className="h-11 w-full flex items-stretch justify-center gap-[2px] overflow-hidden"
+                    aria-hidden="true"
+                  >
+                    {[3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 1, 4, 2, 1, 3, 2, 1, 2, 4, 1, 2, 3, 1, 2].map(
+                      (w, idx) => (
+                        <span
+                          key={idx}
+                          className="bg-[#111111] block"
+                          style={{ width: `${w * 2}px` }}
+                        />
+                      )
+                    )}
+                  </div>
+                  <p className="font-mono-tabular text-[10px] tracking-widest uppercase text-[#52525B] mt-2">
+                    ESTEBAN-FNAC-NICARAGUA-2026
+                  </p>
+                  <p className="text-xs text-[#111111] font-medium mt-3 bg-[#F4F4F5] px-3 py-2 border border-[#E4E4E7]">
+                    Conserva este ticket: vale por mil videollamadas y un abrazo enorme a la vuelta.
+                  </p>
+                </div>
+              </div>
+
+              <ReceiptEdge flip />
             </div>
           </div>
 
-          <div className="flex items-center justify-between font-['Barlow_Condensed'] text-2xl font-black pt-1">
-            <span>TOTAL</span>
-            <span className="text-emerald-700">IMPAGABLE.</span>
-          </div>
-
-          <p className="text-[10px] text-gray-500 text-center mt-3 font-sans leading-tight">
-            Este ticket no se tira.<br />Y a esta gente no se la olvida.
-          </p>
-        </div>
-
-        {/* Final checkout button */}
-        <div className="space-y-3">
-          <button
-            type="button"
-            onClick={handleFinalCheckout}
-            className={`px-10 py-4 font-['Barlow_Condensed'] text-xl font-black tracking-wider uppercase rounded-xl transition-transform active:scale-95 cursor-pointer shadow-xl inline-flex items-center gap-2 ${
-              isTropicalMode
-                ? 'bg-yellow-400 text-black hover:bg-yellow-300'
-                : 'bg-[#191919] text-white hover:bg-neutral-800'
-            }`}
-          >
-            <span>FINALIZAR COMPRA</span>
-            <span>🛍️</span>
-          </button>
-          <p className="text-xs opacity-75 font-medium m-0">
-            Último clic. Prometo que no hay gastos de envío ni devoluciones.
-          </p>
-        </div>
-
-        {/* PROMINENT & HILARIOUS "NO TE VAYAS" RUNAWAY BUTTON (SIN CONTADOR, MÁS DIFÍCIL) */}
-        <div className="mt-12 pt-6 border-t border-black/15">
-          <div className="inline-block relative w-full max-w-lg">
-            <span className="text-xs font-black uppercase tracking-wider block mb-2 opacity-80">
-              🕹️ RETO HUMORÍSTICO: ¿ERES CAPAZ DE RETENER A ESTEBAN?
-            </span>
-
-            {/* Runaway Interactive Arena */}
-            <div
-              className="h-32 flex items-center justify-center relative overflow-visible"
-              onMouseMove={(e) => {
-                if (!buttonRef.current || caughtSuccessfully) return;
-                const rect = buttonRef.current.getBoundingClientRect();
-                const dist = Math.hypot(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
-                if (dist < 90) {
-                  handleProximityDodge(e);
-                }
-              }}
+          {/* Closing buttons: rock-solid stationary primary + fixed-slot dodging stay button */}
+          <div className="relative flex flex-wrap items-center justify-center gap-4 min-h-[96px] py-3">
+            <button
+              type="button"
+              onClick={handleFinishCheckout}
+              className="bg-[#111111] text-white hover:bg-white hover:text-[#111111] border-2 border-[#111111] px-8 py-4 text-sm font-bold uppercase tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0 z-10"
             >
+              Finalizar compra
+            </button>
+
+            <div className="relative w-[250px] h-[56px] flex items-center justify-center shrink-0">
               <button
-                ref={buttonRef}
+                ref={stayBtnRef}
                 type="button"
-                onMouseEnter={handleProximityDodge}
-                onTouchStart={handleProximityDodge}
-                onClick={handleCatchClick}
-                className={`px-7 py-3.5 rounded-full font-black text-sm uppercase tracking-wider flex items-center gap-2 shadow-2xl cursor-pointer select-none transition-all ${
-                  caughtSuccessfully
-                    ? 'bg-emerald-600 text-white scale-110 ring-4 ring-white animate-bounce'
-                    : 'bg-[#191919] text-white hover:bg-neutral-800 border-2 border-white/70 active:scale-95'
-                }`}
-                title="Intenta hacer clic si puedes"
+                onMouseEnter={dodgeStayButton}
+                onPointerDown={(e) => {
+                  if (dodgeCount < 7) {
+                    e.preventDefault();
+                    dodgeStayButton();
+                  }
+                }}
+                onClick={handleStayClick}
+                className="absolute bg-[#FFCC00] text-[#111111] border-2 border-[#111111] hover:bg-[#111111] hover:text-[#FFCC00] px-6 py-4 text-sm font-bold uppercase tracking-wide transition-colors cursor-pointer whitespace-nowrap z-20 will-change-transform"
               >
-                <span>{caughtSuccessfully ? '🎉' : '🏃‍♂️💨'}</span>
-                <span>
-                  {caughtSuccessfully ? '¡ATRAPADO! ❤️' : '¡NO TE VAYAS, QUÉDATE! 🥺'}
-                </span>
+                {currentDodgeLabel}
               </button>
             </div>
-
-            {/* Reactive Speech Bubble (Funny quotes, no numerical counter) */}
-            <div className="min-h-[26px] mt-1 flex items-center justify-center">
-              {quoteIndex !== null && !caughtSuccessfully && (
-                <span
-                  ref={quoteBubbleRef}
-                  className="inline-block bg-white/95 text-black px-4 py-1 rounded-full shadow-md border border-black/10 text-xs font-bold"
-                >
-                  {EVASIVE_QUOTES[quoteIndex]}
-                </span>
-              )}
-            </div>
           </div>
         </div>
+      </section>
 
-        {/* Back to top */}
-        <div className="mt-8">
-          <a
-            href="#inicio"
-            className="text-[10px] uppercase font-bold tracking-widest opacity-60 hover:opacity-100 inline-flex items-center gap-1"
-          >
-            Volver al principio ↑
-          </a>
+      {/* FOOTER NEGRO MINIMALISTA */}
+      <footer className="bg-[#111111] text-white py-12 border-t border-[#2E2E32]">
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center justify-center w-11 h-11 bg-[#FFCC00] text-[#111111] font-display text-lg uppercase -rotate-3 shrink-0 select-none">
+              fnac
+            </span>
+            <div>
+              <p className="font-display text-xl uppercase tracking-wide text-white leading-none">
+                Hasta aquí mi carrito
+              </p>
+              <p className="font-mono-tabular text-xs text-[#A1A1AA] mt-1">
+                Esteban Daudén / Web Merchandiser / 2022–2026
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 text-xs font-mono-tabular uppercase tracking-wider text-[#A1A1AA]">
+            <a href="#inicio" className="hover:text-[#FFCC00] transition-colors">
+              Volver arriba
+            </a>
+            <a href="#mensajes" className="hover:text-[#FFCC00] transition-colors">
+              Muro de mensajes
+            </a>
+            <span className="text-[#71717A]">Hecho con cariño por el equipo</span>
+          </div>
         </div>
-      </div>
-    </section>
+      </footer>
+    </>
   );
 };

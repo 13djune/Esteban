@@ -1,70 +1,107 @@
 @import "tailwindcss";
 
 :root {
-  --yellow: #ffd500;
-  --ink: #191919;
-  --paper: #f7f5ef;
-  --white: #fffefa;
-  --muted: #68675f;
-  --line: #dcdad1;
-  --pink: #f5b7c4;
-  --lilac: #c8c3ed;
-  --mint: #d8e6c9;
-  --blue: #c8e2ef;
-  --display: 'Barlow Condensed', Impact, 'Arial Narrow', sans-serif;
-  --body: 'DM Sans', Arial, sans-serif;
-  --gutter: clamp(20px, 5.4vw, 92px);
+  --fnac-yellow: #FFCC00;
+  --ink-black: #111111;
+  --ink-charcoal: #1C1C1C;
+  --ink-muted: #52525B;
+  --surface-white: #FFFFFF;
+  --surface-gray: #F4F4F5;
+  --surface-lilac: #C9C0EC;
+  --hairline: #E4E4E7;
+  --hairline-dark: #2E2E32;
 }
 
-body {
-  font-family: var(--body);
-  background-color: var(--paper);
-  color: var(--ink);
-  margin: 0;
-  line-height: 1.6;
-  overflow-x: clip;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--surface-white);
+    color: var(--ink-black);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
 }
 
-h1, h2, .font-display {
-  font-family: var(--display);
+.font-display {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.01em;
 }
 
-@keyframes floatPetal {
+.font-condensed {
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Marquee ticker animation */
+@keyframes marquee-scroll {
   0% {
-    transform: translateY(-20px) rotate(0deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.8;
-  }
-  85% {
-    opacity: 0.8;
+    transform: translateX(0);
   }
   100% {
-    transform: translateY(105vh) rotate(360deg);
-    opacity: 0;
+    transform: translateX(-50%);
   }
 }
 
-.animate-petal {
-  animation: floatPetal 9s linear infinite;
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
 }
 
-@keyframes volcanicSmoke {
-  0% {
-    transform: translateY(0) scale(1);
-    opacity: 0.6;
-  }
-  50% {
-    transform: translateY(-20px) scale(1.4);
-    opacity: 0.3;
-  }
-  100% {
-    transform: translateY(-40px) scale(1.8);
-    opacity: 0;
-  }
+.animate-marquee:hover {
+  animation-play-state: paused;
 }
 
-.animate-smoke {
-  animation: volcanicSmoke 3s ease-out infinite;
+/* Clean horizontal scrollbar for team strip */
+.editorial-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #111111 transparent;
+}
+
+.editorial-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editorial-scroll::-webkit-scrollbar-thumb {
+  background-color: #111111;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -12,6 +12,7 @@ import {
   playSlipSound,
   playElectricSparkSound,
 } from '../utils/audio';
+import { GAME_BACKGROUNDS } from '../data/mockData';
 
 interface OfficeRunnerProps {
   isTropicalMode: boolean;
@@ -42,9 +43,9 @@ const SPRITES = {
 const TEAM_OBJECTS = [
   { id: 1, name: 'iPhone de Ana', icon: '📱', owner: 'Ana', desc: 'Con 47 llamadas de proveedores y rebajas listas' },
   { id: 2, name: 'Gafas de Susana', icon: '👓', owner: 'Susana', desc: 'Para ver la letra pequeña de los contratos' },
-  { id: 3, name: 'Auriculares de Laura', icon: '🎧', owner: 'Laura', desc: 'Cancelación de ruido en plena urgencia' },
-  { id: 4, name: 'Café de María', icon: '☕', owner: 'María', desc: 'Doble espresso bien cargado de buena vibra' },
-  { id: 5, name: 'Agenda de Belén', icon: '📓', owner: 'Belén', desc: 'Toda la semana milimétricamente organizada' },
+  { id: 3, name: 'Cámara de Laura', icon: '📷', owner: 'Laura', desc: 'Para capturar cada momentazo del equipo' },
+  { id: 4, name: 'Libro de María', icon: '📖', owner: 'María', desc: 'Una buena lectura siempre a mano entre cierre y cierre' },
+  { id: 5, name: 'Auriculares de Belén', icon: '🎧', owner: 'Belén', desc: 'Música a tope y buena energía todo el día' },
   { id: 6, name: 'Ordenador de Henry', icon: '💻', owner: 'Henry', desc: 'La máquina de soporte técnico y código infalible' },
 ];
 
@@ -163,6 +164,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
 
   // Cached Image elements
   const imagesRef = useRef<Record<string, HTMLImageElement>>({});
+  const bgImagesRef = useRef<Record<string, HTMLImageElement>>({});
 
   useEffect(() => {
     Object.entries(SPRITES).forEach(([k, src]) => {
@@ -170,15 +172,11 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       img.src = src;
       imagesRef.current[k] = img;
     });
-
-    if (headerBarRef.current) {
-      gsap.from(headerBarRef.current, {
-        y: -30,
-        opacity: 0,
-        duration: 0.7,
-        ease: 'power3.out',
-      });
-    }
+    Object.entries(GAME_BACKGROUNDS).forEach(([k, src]) => {
+      const img = new Image();
+      img.src = src;
+      bgImagesRef.current[k] = img;
+    });
   }, []);
 
   // GSAP: Animate health bar when damaged or healed
@@ -225,33 +223,16 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
     }
   }, [isGameOver]);
 
-  // GSAP: Animate zone indicator banner changes
+  // Keep zone badge update crisp without pulsing glow
   useEffect(() => {
     if (zoneBadgeRef.current && isPlaying) {
       gsap.fromTo(
         zoneBadgeRef.current,
-        { scale: 1.25, color: '#facc15' },
-        { scale: 1, color: '#ffffff', duration: 0.45, ease: 'back.out(2)' }
+        { color: '#FFCC00' },
+        { color: '#FFFFFF', duration: 0.35, ease: 'power2.out' }
       );
     }
   }, [currentZoneName, isPlaying]);
-
-  // GSAP: Continuous arcade pulse on the Start Game button
-  useEffect(() => {
-    if (!isPlaying && !isVictory && !isGameOver && startBtnRef.current) {
-      const tween = gsap.to(startBtnRef.current, {
-        scale: 1.03,
-        boxShadow: '0 0 25px rgba(250, 204, 21, 0.65)',
-        duration: 0.75,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
-      return () => {
-        tween.kill();
-      };
-    }
-  }, [isPlaying, isVictory, isGameOver]);
 
   // TALLER VIEWPORT CONFIGURATION: 480px height for clear multi-tiered platforming
   const LEVEL_WIDTH = 7600;
@@ -311,24 +292,24 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       // ============================================
       // 1. FLOOR SEGMENTS WITH GAPS REQUIRING PLATFORMING
       // ============================================
-      // Sector 1: Open Space (x: 0 - 1500)
-      { x: 0, y: FLOOR_Y, w: 1350, h: 82, type: 'desk', zone: 'Open Space Fnac', label: 'Pasillo Central Fnac' },
+      // Sector 1: Oficina General (x: 0 - 1500)
+      { x: 0, y: FLOOR_Y, w: 1350, h: 82, type: 'desk', zone: 'Oficina General (09:00)', label: 'Pasillo Central' },
       // Gap at 1350 - 1520 (Exit of Open Space)
 
       // Sector 2: Despacho de Yago (x: 1520 - 3050)
-      { x: 1520, y: FLOOR_Y, w: 1400, h: 82, type: 'yago_desk', zone: 'Despacho de Yago', label: 'Parquet de Dirección' },
+      { x: 1520, y: FLOOR_Y, w: 1400, h: 82, type: 'yago_desk', zone: 'Despacho de Yago', label: 'Suelo Dirección' },
       // Gap at 2920 - 3080 (Glass Partition trench)
 
-      // Sector 3: Data Center (x: 3080 - 4550)
-      { x: 3080, y: FLOOR_Y, w: 1380, h: 82, type: 'cabinet', zone: 'Data Center y Servidores', label: 'Suelo Técnico' },
+      // Sector 3: Oficina General Ala Norte (x: 3080 - 4550)
+      { x: 3080, y: FLOOR_Y, w: 1380, h: 82, type: 'cabinet', zone: 'Oficina General (12:30)', label: 'Suelo Técnico' },
       // Gap at 4460 - 4600 (Underground cable pit)
 
-      // Sector 4: El Comedor (x: 4600 - 6100)
-      { x: 4600, y: FLOOR_Y, w: 1420, h: 82, type: 'dining_table', zone: 'Comedor y Cafetería', label: 'Baldosas del Comedor' },
+      // Sector 4: Comedor / Office 14:00 (x: 4600 - 6100)
+      { x: 4600, y: FLOOR_Y, w: 1420, h: 82, type: 'dining_table', zone: 'Comedor / Office (14:00)', label: 'Suelo Comedor' },
       // Gap at 6020 - 6160 (Service corridor)
 
-      // Sector 5: Salida 16:45 PM (x: 6160 - 7600)
-      { x: 6160, y: FLOOR_Y, w: 1440, h: 82, type: 'elevator', zone: 'Salida Oficial 16:45 PM', label: 'Lobby de Salida' },
+      // Sector 5: Ascensor y Garaje Subterráneo 18:45 (x: 6160 - 7600)
+      { x: 6160, y: FLOOR_Y, w: 1440, h: 82, type: 'elevator', zone: 'Ascensor y Garaje (-1)', label: 'Garaje Subterráneo' },
 
       // ============================================
       // SECTOR 1 PLATFORMS: OPEN SPACE FNAC (07:45 AM)
@@ -395,7 +376,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { x: 5960, y: FLOOR_Y - 105, w: 90, h: 14, type: 'moving_plat', minY: FLOOR_Y - 170, maxY: FLOOR_Y - 70, vy: 1.7, label: 'Bandeja Elevadora' },
 
       // ============================================
-      // SECTOR 5 PLATFORMS: SALIDA 16:45 PM (6160 - 7600)
+      // SECTOR 5 PLATFORMS: SALIDA 18:45 (6160 - 7600)
       // Turnstiles, access gates, grand sprint to the door!
       // ============================================
       { x: 6220, y: FLOOR_Y - 80, w: 120, h: 16, type: 'stairs', label: 'Acceso al Lobby' },
@@ -404,7 +385,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { x: 6660, y: FLOOR_Y - 200, w: 140, h: 14, type: 'pipe_duct', label: 'Viga de Iluminación del Hall' },
       { x: 6860, y: FLOOR_Y - 100, w: 130, h: 16, type: 'cabinet', label: 'Mostrador de Seguridad' },
       { x: 7040, y: FLOOR_Y - 150, w: 120, h: 14, type: 'shelf', label: 'Pasarela de Salida' },
-      { x: 7220, y: FLOOR_Y - 90, w: 160, h: 20, type: 'elevator', label: 'Puerta Principal 16:45 PM' },
+      { x: 7220, y: FLOOR_Y - 90, w: 160, h: 20, type: 'elevator', label: 'Puerta Principal 18:45' },
     ];
 
     // ============================================
@@ -422,16 +403,16 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { id: 5, x: 2130, y: FLOOR_Y - 140, type: 'tag', collected: false, label: 'Brief Aprobado' },
       { id: 15, x: 2560, y: FLOOR_Y - 125, type: 'coffee', collected: false, label: 'Café de Dirección' },
 
-      // 3. Laura (Auriculares) in Sector 2 (High Beam above Yago's exit)
-      { id: 6, x: 2840, y: FLOOR_Y - 230, type: 'team_object', objectIdx: 2, collected: false, label: 'Auriculares de Laura' },
+      // 3. Laura (Cámara) in Sector 2 (High Beam above Yago's exit)
+      { id: 6, x: 2840, y: FLOOR_Y - 230, type: 'team_object', objectIdx: 2, collected: false, label: 'Cámara de Laura' },
 
-      // 4. María (Café) in Sector 3 (High Server Duct in Data Center)
-      { id: 7, x: 3760, y: FLOOR_Y - 245, type: 'team_object', objectIdx: 3, collected: false, label: 'Café de María' },
+      // 4. María (Libro) in Sector 3 (High Server Duct in Data Center)
+      { id: 7, x: 3760, y: FLOOR_Y - 245, type: 'team_object', objectIdx: 3, collected: false, label: 'Libro de María' },
       { id: 8, x: 4130, y: FLOOR_Y - 110, type: 'coffee', collected: false, label: 'Café del Servidor' },
       { id: 16, x: 3450, y: FLOOR_Y - 210, type: 'coffee', collected: false, label: 'Espresso de Red' },
 
-      // 5. Belén (Agenda) in Sector 4 (Top Kitchen Island in Comedor)
-      { id: 9, x: 5330, y: FLOOR_Y - 235, type: 'team_object', objectIdx: 4, collected: false, label: 'Agenda de Belén' },
+      // 5. Belén (Auriculares) in Sector 4 (Top Kitchen Island in Comedor)
+      { id: 9, x: 5330, y: FLOOR_Y - 235, type: 'team_object', objectIdx: 4, collected: false, label: 'Auriculares de Belén' },
       { id: 10, x: 4900, y: FLOOR_Y - 205, type: 'coffee', collected: false, label: 'Espresso del Comedor' },
       { id: 17, x: 4680, y: FLOOR_Y - 115, type: 'coffee', collected: false, label: 'Café con Leche' },
 
@@ -441,7 +422,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       // Exit Sector Bonus
       { id: 12, x: 6730, y: FLOOR_Y - 235, type: 'tag', collected: false, label: 'Fichaje de Oro' },
       { id: 18, x: 6420, y: FLOOR_Y - 190, type: 'coffee', collected: false, label: 'Café para el Viaje' },
-      { id: 13, x: 7100, y: FLOOR_Y - 180, type: 'coffee', collected: false, label: 'Café de la Victoria 16:45' },
+      { id: 13, x: 7100, y: FLOOR_Y - 180, type: 'coffee', collected: false, label: 'Café de la Victoria 18:45' },
     ];
 
     // ============================================
@@ -496,9 +477,9 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { id: 18, x: 5560, y: 44, w: 56, h: 16, type: 'falling_lamp', initialY: 44, fallState: 'idle', label: 'Luz de cocina descolgada' },
       { id: 19, x: 5880, y: FLOOR_Y - 44, w: 46, h: 44, type: 'urgent_briefs', label: 'Fichas de cocina atrasadas' },
 
-      // --- Sector 5: Salida 16:45 PM ---
-      // 16:43 frantic Teams ping
-      { id: 20, x: 6310, y: FLOOR_Y - 86, w: 56, h: 28, type: 'teams', minX: 6240, maxX: 6450, vx: 3.0, duckable: true, label: 'Teams a las 16:43' },
+      // --- Sector 5: Salida 18:45 ---
+      // 18:43 frantic Teams ping
+      { id: 20, x: 6310, y: FLOOR_Y - 86, w: 56, h: 28, type: 'teams', minX: 6240, maxX: 6450, vx: 3.0, duckable: true, label: 'Teams a las 18:43' },
       // Polished lobby floor wax (giant slip right before the door!)
       { id: 21, x: 6480, y: FLOOR_Y - 14, w: 64, h: 14, type: 'water_puddle', label: 'Cera resbaladiza del hall' },
       { id: 22, x: 6770, y: FLOOR_Y - 38, w: 44, h: 38, type: 'urgent_briefs', label: 'Ficha de cierre de última hora' },
@@ -750,7 +731,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
     if (s.health <= 0) {
       s.isGameOver = true;
       setIsGameOver(true);
-      setCrashQuote(quote || '¡Te quedaste sin energía antes de las 16:45 PM. Reinténtalo!');
+      setCrashQuote(quote || 'Te quedaste sin energía antes de las 18:45. Vuelve a intentarlo.');
     }
   };
 
@@ -1273,7 +1254,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
                 setObjectsCollected([...s.collectedObjects]);
                 s.score += 250;
 
-                // María's Café provides +50 full boost, other team objects provide +45 health!
+                // María's Book provides +50 full boost, other team objects provide +45 health!
                 const boost = item.objectIdx === 3 ? 50 : 45;
                 s.health = Math.min(100, s.health + boost);
                 setHealth(s.health);
@@ -1283,8 +1264,8 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
                 s.popups.push({
                   x: item.x,
                   y: item.y - 18,
-                  text: `★ ¡${item.label}! +${boost} VIDA 🔋`,
-                  color: '#ffd500',
+                  text: `¡${item.label}! +${boost} VIDA`,
+                  color: '#FFCC00',
                   alpha: 1,
                 });
 
@@ -1352,7 +1333,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
           s.popups.push({
             x: 1650,
             y: FLOOR_Y - 140,
-            text: 'Yago: «¡A por las 16:45! 👍»',
+            text: 'Yago: «¡A por las 18:45! 👍»',
             color: '#fbbf24',
             alpha: 1,
           });
@@ -1363,18 +1344,18 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
         s.cameraX += (targetCamX - s.cameraX) * 0.1;
         s.cameraX = Math.max(0, Math.min(LEVEL_WIDTH - VIEW_WIDTH, s.cameraX));
 
-        // EXACT WORK SCHEDULE: 07:45 AM TO 16:45 PM
+        // WORK SCHEDULE: 07:45 AM TO 18:45 PM
         const startMinutes = 7 * 60 + 45; // 07:45 AM = 465 mins
-        const endMinutes = 16 * 60 + 45;   // 16:45 PM = 1005 mins
-        const totalDuration = endMinutes - startMinutes; // 540 mins
+        const endMinutes = 18 * 60 + 45;   // 18:45 PM = 1125 mins
+        const totalDuration = endMinutes - startMinutes;
         const progress = Math.min(1, s.playerX / (LEVEL_WIDTH - 300));
 
         const currentMins = startMinutes + Math.floor(progress * totalDuration);
         const hr = Math.floor(currentMins / 60);
         const mn = currentMins % 60;
         const formattedTime = currentMins >= endMinutes
-          ? '16:45 PM ¡HORA DE SALIR!'
-          : `${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')} ${hr < 12 ? 'AM' : 'PM'}`;
+          ? '18:45 ¡Hora de salir!'
+          : `${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
         setCurrentTimeFormatted(formattedTime);
 
         // Victory at Exit Door (x >= 7240)
@@ -1426,8 +1407,13 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       // (No text banners at the top as requested!)
       // ============================================
 
+      const hasPixelBgs =
+        bgImagesRef.current.morningOffice?.complete &&
+        bgImagesRef.current.morningOffice.naturalWidth > 0;
+
+      if (!hasPixelBgs) {
       // --- SECTOR 1: OPEN SPACE FNAC (x: 0 - 1520) ---
-      // Warm beige/cream office walls like image_a5e0ef67.png
+      // Warm beige/cream office walls fallback while pixel art loads
       ctx.fillStyle = '#ece5d8';
       ctx.fillRect(0, 44, 1520, FLOOR_Y - 44);
 
@@ -1731,7 +1717,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       // Whiteboard graphs & KPIs
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 10px sans-serif';
-      ctx.fillText('ESTRATEGIA Q4 · FNAC', wbX + 8, 130);
+      ctx.fillText('ESTRATEGIA Q4 FNAC', wbX + 8, 130);
       // Bar chart
       ctx.fillStyle = '#10b981';
       ctx.fillRect(wbX + 15, 175, 14, 20);
@@ -1749,7 +1735,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.stroke();
       ctx.fillStyle = '#1e3a8a';
       ctx.font = 'bold 8px sans-serif';
-      ctx.fillText('OBJETIVO 16:45 🚀', wbX + 96, 155);
+      ctx.fillText('OBJETIVO 18:45', wbX + 96, 155);
 
       // Framed Diplomas & Golden Awards on the wall
       for (const dipX of [2120, 2500, 2760]) {
@@ -1992,14 +1978,14 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.fillText('☕ Café recién hecho', commX + 10, 146);
       ctx.fillText('🎉 ¡Fiesta Esteban!', commX + 10, 158);
 
-      // --- SECTOR 5: SALIDA 16:45 PM (x: 6120 - 7600) ---
+      // --- SECTOR 5: SALIDA 18:45 (x: 6120 - 7600) ---
       // Sleek modern reception hall & Exit glass doors
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(6120, 44, 1480, FLOOR_Y - 44);
       ctx.fillStyle = '#334155';
       ctx.fillRect(6120, FLOOR_Y - 30, 1480, 30);
 
-      // Giant Digital Clock Displaying 16:45:00
+      // Giant Digital Clock Displaying 18:45:00
       const digClkX = 6480;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(digClkX, 100, 160, 50);
@@ -2009,7 +1995,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.fillStyle = '#ef4444';
       ctx.font = 'bold 24px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('16:45:00', digClkX + 80, 135);
+      ctx.fillText('18:45:00', digClkX + 80, 135);
 
       // Farewell banner hanging from ceiling
       const banX = 6800;
@@ -2020,7 +2006,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.strokeRect(banX, 90, 240, 45);
       ctx.fillStyle = '#000000';
       ctx.font = 'black 12px sans-serif';
-      ctx.fillText('¡GRACIAS POR TODO, ESTEBAN! ❤️', banX + 120, 118);
+      ctx.fillText('¡GRACIAS POR TODO, ESTEBAN!', banX + 120, 118);
 
       // Grand Glass Exit Door at x: 7240
       const exitX = 7240;
@@ -2040,16 +2026,88 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.fillRect(exitX - 10, 85, 120, 28);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'black 12px sans-serif';
-      ctx.fillText('SALIDA ➔ 16:45', exitX + 50, 104);
+      ctx.fillText('SALIDA 18:45', exitX + 50, 104);
 
       // Red carpet in front of exit
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(exitX - 120, FLOOR_Y - 4, 150, 6);
       ctx.fillStyle = '#ffd500';
       ctx.fillRect(exitX - 120, FLOOR_Y - 5, 150, 1);
+      } else {
+        // --- BESPOKE 16-BIT/32-BIT PIXEL-ART SIDE-SCROLLER BACKGROUNDS ---
+        ctx.imageSmoothingEnabled = false;
+
+        const drawSectorBackdrop = (
+          imgKey: string,
+          startX: number,
+          endX: number,
+          fallbackColor: string,
+          veilAlpha: number,
+          stretchFinal = false
+        ) => {
+          const bgHeight = FLOOR_Y - 44;
+          const sectorWidth = endX - startX;
+          ctx.fillStyle = fallbackColor;
+          ctx.fillRect(startX, 44, sectorWidth, bgHeight);
+
+          const img = bgImagesRef.current[imgKey];
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(startX, 44, sectorWidth, bgHeight);
+            ctx.clip();
+
+            if (stretchFinal) {
+              const panelW = Math.round(sectorWidth / 2);
+              ctx.drawImage(img, startX, 44, panelW, bgHeight);
+              ctx.drawImage(img, startX + panelW, 44, sectorWidth - panelW, bgHeight);
+            } else {
+              const tileW = Math.round((img.naturalWidth / img.naturalHeight) * bgHeight);
+              for (let tx = startX; tx < endX; tx += tileW) {
+                ctx.drawImage(img, tx, 44, tileW + 1, bgHeight);
+              }
+            }
+            ctx.restore();
+          }
+
+          // Subtle desaturation veil so high-contrast foreground platforms pop instantly
+          ctx.fillStyle = `rgba(24, 24, 27, ${veilAlpha})`;
+          ctx.fillRect(startX, 44, sectorWidth, bgHeight);
+
+          // Crisp architectural divider between zones
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(endX - 5, 44, 10, bgHeight);
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(endX - 1.5, 44, 3, bgHeight);
+        };
+
+        // 1. Oficina General (Mañana 09:00)
+        drawSectorBackdrop('morningOffice', 0, 1520, '#E4E4E7', 0.14);
+        // 2. Despacho de Yago (Mamparas de cristal + vinilos amarillos + cartel YAGO)
+        drawSectorBackdrop('yagoOffice', 1520, 3080, '#D4D4D8', 0.15);
+        // 3. Oficina General Ala Norte (12:30)
+        drawSectorBackdrop('morningOffice', 3080, 4550, '#E4E4E7', 0.16);
+        // 4. Comedor / Office (14:00)
+        drawSectorBackdrop('diningRoom', 4550, 6120, '#E4E4E7', 0.13);
+        // 5. Ascensor (-1) y Garaje Subterráneo con coche listo junto a la rampa de salida
+        drawSectorBackdrop('garageExit', 6120, 7600, '#27272A', 0.08, true);
+
+        // Clean goal indicator at the exit car (x: 7240)
+        const goalX = 7240;
+        ctx.fillStyle = '#18181B';
+        ctx.fillRect(goalX - 10, 82, 124, 30);
+        ctx.strokeStyle = '#FFCC00';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(goalX - 10, 82, 124, 30);
+        ctx.fillStyle = '#FFCC00';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SALIDA 18:45', goalX + 52, 102);
+        ctx.textAlign = 'left';
+      }
 
       // ============================================
-      // B. INDUSTRIAL TOP CEILING GIRDER & VENTS (image_a5e0ef67.png)
+      // B. INDUSTRIAL TOP CEILING GIRDER & VENTS
       // ============================================
       ctx.fillStyle = '#2b2d38';
       ctx.fillRect(0, 0, LEVEL_WIDTH, 44);
@@ -2085,804 +2143,979 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
         return FLOOR_GAPS.some((g) => x >= g.start - 6 && x <= g.end + 6);
       };
 
-      // 1. Walking floor surface with high-contrast, sector-specific pixel art floors
+      // 1. Solid foreground walking floor with crisp #18181B outline & highlighted top surface
       for (const plat of s.platforms) {
         if (plat.y === FLOOR_Y) {
-          if (plat.x < 1520) {
-            // SECTOR 1 (Open Space Fnac): Warm amber/honey parquet planks (huge contrast with beige wall)
-            ctx.fillStyle = '#78350f';
-            ctx.fillRect(plat.x, plat.y, plat.w, 18);
+          const isGarage = plat.x >= 6120;
+          const isDining = plat.x >= 4550 && plat.x < 6120;
+          const isYago = plat.x >= 1520 && plat.x < 3080;
 
-            for (let px = plat.x; px < plat.x + plat.w; px += 28) {
-              const plankTone = Math.floor(px / 28) % 2 === 0 ? '#92400e' : '#a16207';
-              ctx.fillStyle = plankTone;
-              ctx.fillRect(px + 1, plat.y + 1, 26, 8);
-              ctx.fillStyle = Math.floor(px / 28) % 2 === 0 ? '#a16207' : '#92400e';
-              ctx.fillRect(px + 1, plat.y + 10, 26, 7);
+          // Base structural floor body (neutral concrete/steel/graphite palette)
+          ctx.fillStyle = isGarage ? '#27272A' : isYago ? '#3F3F46' : '#52525B';
+          ctx.fillRect(plat.x, plat.y, plat.w, 18);
 
-              // 1px pixel nail / screw dots
-              ctx.fillStyle = '#451a03';
-              ctx.fillRect(px + 3, plat.y + 4, 1.5, 1.5);
-              ctx.fillRect(px + 23, plat.y + 4, 1.5, 1.5);
-              ctx.fillRect(px + 3, plat.y + 13, 1.5, 1.5);
-              ctx.fillRect(px + 23, plat.y + 13, 1.5, 1.5);
-            }
-
-            // Polished brass edge lip on top
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(plat.x, plat.y, plat.w, 3);
-            ctx.fillStyle = '#fef08a';
-            ctx.fillRect(plat.x, plat.y, plat.w, 1);
-          } else if (plat.x < 3080) {
-            // SECTOR 2 (Despacho Yago): Executive dark mahogany parquet with gold chevron lines
-            ctx.fillStyle = '#291003';
-            ctx.fillRect(plat.x, plat.y, plat.w, 18);
-
-            for (let px = plat.x; px < plat.x + plat.w; px += 20) {
-              ctx.fillStyle = Math.floor(px / 20) % 2 === 0 ? '#451a03' : '#571c06';
-              ctx.fillRect(px + 1, plat.y + 1, 18, 16);
-              // Gold pixel inlay stripe
-              ctx.fillStyle = '#ca8a04';
-              ctx.fillRect(px, plat.y + 8, 20, 1.5);
-            }
-            ctx.fillStyle = '#ffd500';
-            ctx.fillRect(plat.x, plat.y, plat.w, 3);
-          } else if (plat.x < 4550) {
-            // SECTOR 3 (Data Center): Deep slate raised cyber floor with glowing cyan grid joints
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(plat.x, plat.y, plat.w, 18);
-
-            for (let px = plat.x; px < plat.x + plat.w; px += 24) {
-              ctx.fillStyle = '#0f172a';
-              ctx.fillRect(px + 1, plat.y + 1, 22, 16);
-              // Cyan grid joint line
-              ctx.fillStyle = '#0284c7';
-              ctx.fillRect(px, plat.y + 1, 1.5, 16);
-              // Glowing cyber node
-              ctx.fillStyle = '#38bdf8';
-              ctx.fillRect(px - 1, plat.y + 8, 3, 3);
-            }
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(plat.x, plat.y, plat.w, 2);
-          } else if (plat.x < 6120) {
-            // SECTOR 4 (Comedor): Cafeteria checkerboard mint/cream tiles
-            ctx.fillStyle = '#064e3b';
-            ctx.fillRect(plat.x, plat.y, plat.w, 18);
-
-            for (let px = plat.x; px < plat.x + plat.w; px += 16) {
-              const isEven = Math.floor(px / 16) % 2 === 0;
-              ctx.fillStyle = isEven ? '#047857' : '#f1f5f9';
-              ctx.fillRect(px + 1, plat.y + 1, 14, 8);
-              ctx.fillStyle = !isEven ? '#047857' : '#f1f5f9';
-              ctx.fillRect(px + 1, plat.y + 10, 14, 7);
-            }
-            ctx.fillStyle = '#10b981';
-            ctx.fillRect(plat.x, plat.y, plat.w, 3);
-          } else {
-            // SECTOR 5 (Salida 16:45 PM): Elegant reception marble slate with crimson red runner
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(plat.x, plat.y, plat.w, 18);
-
-            // Red carpet runner down the center
-            ctx.fillStyle = '#dc2626';
-            ctx.fillRect(plat.x, plat.y + 3, plat.w, 12);
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(plat.x, plat.y + 3, plat.w, 1.5);
-            ctx.fillRect(plat.x, plat.y + 13.5, plat.w, 1.5);
-
-            ctx.fillStyle = '#94a3b8';
-            ctx.fillRect(plat.x, plat.y, plat.w, 2);
+          // Crisp pixel tile seams
+          for (let px = plat.x; px < plat.x + plat.w; px += 24) {
+            ctx.fillStyle = isGarage
+              ? Math.floor(px / 24) % 2 === 0
+                ? '#3F3F46'
+                : '#27272A'
+              : isDining
+              ? Math.floor(px / 24) % 2 === 0
+                ? '#D4D4D8'
+                : '#8A8A93'
+              : Math.floor(px / 24) % 2 === 0
+              ? '#71717A'
+              : '#52525B';
+            ctx.fillRect(px + 1, plat.y + 4, 22, 13);
           }
+
+          // Top clearly highlighted walkable surface lip (#FFCC00 corporate accent / crisp off-white)
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(plat.x, plat.y + 1, plat.w, 3);
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(plat.x, plat.y, plat.w, 1.5);
+          ctx.fillRect(plat.x, plat.y + 17, plat.w, 1.5);
         }
       }
 
-      // 2. Sub-floor Girder with conduits & blinking status LEDs (EXCEPT where there is a pit!)
+      // 2. Sub-floor Girder with pixel conduits & square status LEDs (EXCEPT where there is a pit!)
       for (let fx = 0; fx < LEVEL_WIDTH; fx += 120) {
-        if (isInGap(fx) || isInGap(fx + 110)) continue; // Keep gaps completely open as an abyss!
+        if (isInGap(fx) || isInGap(fx + 110)) continue;
 
-        ctx.fillStyle = '#1a1b24';
+        ctx.fillStyle = '#18181B';
         ctx.fillRect(fx, FLOOR_Y + 18, 120, VIEW_HEIGHT - (FLOOR_Y + 18));
 
-        ctx.fillStyle = '#2b2d38';
-        ctx.fillRect(fx, FLOOR_Y + 22, 110, 36);
-        ctx.strokeStyle = '#0f172a';
+        ctx.fillStyle = '#27272A';
+        ctx.fillRect(fx + 2, FLOOR_Y + 22, 112, 36);
+        ctx.fillStyle = '#3F3F46';
+        ctx.fillRect(fx + 4, FLOOR_Y + 24, 108, 4);
+        ctx.strokeStyle = '#09090B';
         ctx.lineWidth = 2;
-        ctx.strokeRect(fx, FLOOR_Y + 22, 110, 36);
+        ctx.strokeRect(fx + 2, FLOOR_Y + 22, 112, 36);
 
-        // Multicolored conduits (blue & red)
-        ctx.strokeStyle = '#0284c7';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(fx, FLOOR_Y + 32);
-        ctx.lineTo(fx + 110, FLOOR_Y + 32);
-        ctx.stroke();
+        // Pixel rivets
+        ctx.fillStyle = '#71717A';
+        ctx.fillRect(fx + 6, FLOOR_Y + 26, 2, 2);
+        ctx.fillRect(fx + 106, FLOOR_Y + 26, 2, 2);
+        ctx.fillRect(fx + 6, FLOOR_Y + 52, 2, 2);
+        ctx.fillRect(fx + 106, FLOOR_Y + 52, 2, 2);
 
-        ctx.strokeStyle = '#dc2626';
-        ctx.beginPath();
-        ctx.moveTo(fx, FLOOR_Y + 44);
-        ctx.lineTo(fx + 110, FLOOR_Y + 44);
-        ctx.stroke();
+        // Horizontal pixel conduits
+        ctx.fillStyle = '#0284C7';
+        ctx.fillRect(fx + 4, FLOOR_Y + 32, 108, 2);
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(fx + 4, FLOOR_Y + 42, 108, 2);
 
-        // Blinking green/red circuit LEDs
+        // Square blinking pixel circuit LEDs
         const isBlink = (s.frame + fx) % 24 < 12;
-        ctx.fillStyle = isBlink ? '#22c55e' : '#15803d';
-        ctx.beginPath();
-        ctx.arc(fx + 30, FLOOR_Y + 50, 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = '#09090B';
+        ctx.fillRect(fx + 26, FLOOR_Y + 47, 8, 8);
+        ctx.fillStyle = isBlink ? '#22C55E' : '#166534';
+        ctx.fillRect(fx + 28, FLOOR_Y + 49, 4, 4);
 
-        ctx.fillStyle = !isBlink ? '#ef4444' : '#991b1b';
-        ctx.beginPath();
-        ctx.arc(fx + 45, FLOOR_Y + 50, 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = '#09090B';
+        ctx.fillRect(fx + 40, FLOOR_Y + 47, 8, 8);
+        ctx.fillStyle = !isBlink ? '#EF4444' : '#7F1D1D';
+        ctx.fillRect(fx + 42, FLOOR_Y + 49, 4, 4);
       }
 
-      // 3. PIT GAPS RENDERING: UNMISTAKABLE DANGER & HIGH CONTRAST
+      // 3. PIT GAPS RENDERING: CRISP 16-BIT PIXEL ART DANGER ZONES
+      const drawPixelCone = (cx: number, baseY: number, compact = false) => {
+        const x = Math.round(cx);
+        const y = Math.round(baseY);
+        if (compact) {
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(x - 7, y - 3, 14, 3);
+          ctx.fillStyle = '#EA580C';
+          ctx.fillRect(x - 5, y - 6, 10, 3);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(x - 4, y - 9, 8, 3);
+          ctx.fillStyle = '#EA580C';
+          ctx.fillRect(x - 3, y - 12, 6, 3);
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(x - 2, y - 15, 4, 3);
+        } else {
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(x - 9, y - 3, 18, 3);
+          ctx.fillStyle = '#EA580C';
+          ctx.fillRect(x - 7, y - 7, 14, 4);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(x - 5, y - 11, 10, 4);
+          ctx.fillStyle = '#EA580C';
+          ctx.fillRect(x - 4, y - 15, 8, 4);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(x - 3, y - 18, 6, 3);
+          ctx.fillStyle = '#EA580C';
+          ctx.fillRect(x - 2, y - 21, 4, 3);
+        }
+      };
+
       for (const gap of FLOOR_GAPS) {
         const gapW = gap.end - gap.start;
 
-        // Bottomless Pit Void (Dark gradient from top of gap down to pitch black)
-        const pitGrad = ctx.createLinearGradient(0, FLOOR_Y, 0, VIEW_HEIGHT);
-        pitGrad.addColorStop(0, '#020617');
-        pitGrad.addColorStop(0.25, '#0b0f19');
-        pitGrad.addColorStop(1, '#000000');
-        ctx.fillStyle = pitGrad;
-        ctx.fillRect(gap.start, FLOOR_Y, gapW, VIEW_HEIGHT - FLOOR_Y);
+        // Banded 16-bit dark pit abyss (no blurry gradients)
+        ctx.fillStyle = '#09090B';
+        ctx.fillRect(gap.start, FLOOR_Y, gapW, 24);
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(gap.start, FLOOR_Y + 24, gapW, 28);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(gap.start, FLOOR_Y + 52, gapW, VIEW_HEIGHT - (FLOOR_Y + 52));
 
-        // Vertical broken wall edges on left & right
-        ctx.fillStyle = '#1e293b';
+        // Broken concrete vertical pixel edges
+        ctx.fillStyle = '#3F3F46';
         ctx.fillRect(gap.start - 4, FLOOR_Y + 18, 4, VIEW_HEIGHT - (FLOOR_Y + 18));
         ctx.fillRect(gap.end, FLOOR_Y + 18, 4, VIEW_HEIGHT - (FLOOR_Y + 18));
+        ctx.fillStyle = '#18181B';
+        ctx.fillRect(gap.start - 6, FLOOR_Y + 18, 2, VIEW_HEIGHT - (FLOOR_Y + 18));
+        ctx.fillRect(gap.end + 4, FLOOR_Y + 18, 2, VIEW_HEIGHT - (FLOOR_Y + 18));
 
-        // LEFT LIP: Diagonal Black & Yellow Hazard Caution Stripes
+        // LEFT & RIGHT LIPS: Pixel Black & #FFCC00 Hazard Caution Blocks
         for (let hx = gap.start - 32; hx < gap.start; hx += 8) {
-          ctx.fillStyle = Math.floor(hx / 8) % 2 === 0 ? '#facc15' : '#000000';
-          ctx.fillRect(hx, FLOOR_Y, 8, 18);
+          ctx.fillStyle = Math.floor(hx / 8) % 2 === 0 ? '#FFCC00' : '#18181B';
+          ctx.fillRect(hx, FLOOR_Y + 2, 8, 14);
         }
-        // Red glowing caution border
-        ctx.fillStyle = '#ef4444';
+        ctx.fillStyle = '#EF4444';
         ctx.fillRect(gap.start - 32, FLOOR_Y, 32, 2);
 
-        // RIGHT LIP: Diagonal Black & Yellow Hazard Caution Stripes
         for (let hx = gap.end; hx < gap.end + 32; hx += 8) {
-          ctx.fillStyle = Math.floor(hx / 8) % 2 === 0 ? '#facc15' : '#000000';
-          ctx.fillRect(hx, FLOOR_Y, 8, 18);
+          ctx.fillStyle = Math.floor(hx / 8) % 2 === 0 ? '#FFCC00' : '#18181B';
+          ctx.fillRect(hx, FLOOR_Y + 2, 8, 14);
         }
-        ctx.fillStyle = '#ef4444';
+        ctx.fillStyle = '#EF4444';
         ctx.fillRect(gap.end, FLOOR_Y, 32, 2);
 
-        // Safety Traffic Cones standing right on both lips (Orange with reflective white bands)
-        // Left cone
-        const lConeX = gap.start - 16;
-        ctx.fillStyle = '#ea580c';
-        ctx.beginPath();
-        ctx.moveTo(lConeX - 8, FLOOR_Y);
-        ctx.lineTo(lConeX, FLOOR_Y - 20);
-        ctx.lineTo(lConeX + 8, FLOOR_Y);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(lConeX - 4, FLOOR_Y - 13, 8, 3);
-        ctx.fillRect(lConeX - 2.5, FLOOR_Y - 7, 5, 2.5);
+        // Pixel-art safety cones on both lips
+        drawPixelCone(gap.start - 16, FLOOR_Y);
+        drawPixelCone(gap.end + 16, FLOOR_Y);
 
-        // Right cone
-        const rConeX = gap.end + 16;
-        ctx.fillStyle = '#ea580c';
-        ctx.beginPath();
-        ctx.moveTo(rConeX - 8, FLOOR_Y);
-        ctx.lineTo(rConeX, FLOOR_Y - 20);
-        ctx.lineTo(rConeX + 8, FLOOR_Y);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(rConeX - 4, FLOOR_Y - 13, 8, 3);
-        ctx.fillRect(rConeX - 2.5, FLOOR_Y - 7, 5, 2.5);
+        // Stepped pixel dangling cables inside pit
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(gap.start + 6, FLOOR_Y + 18, 2, 14);
+        ctx.fillRect(gap.start + 8, FLOOR_Y + 32, 2, 16);
+        ctx.fillRect(gap.start + 10, FLOOR_Y + 48, 2, 12);
 
-        // Dangling exposed conduits with electrical spark arcs inside pit
-        ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(gap.start + 8, FLOOR_Y + 18);
-        ctx.bezierCurveTo(gap.start + 12, FLOOR_Y + 35, gap.start + 16, FLOOR_Y + 50, gap.start + 14, FLOOR_Y + 65);
-        ctx.stroke();
+        ctx.fillStyle = '#0284C7';
+        ctx.fillRect(gap.end - 8, FLOOR_Y + 18, 2, 14);
+        ctx.fillRect(gap.end - 10, FLOOR_Y + 32, 2, 14);
+        ctx.fillRect(gap.end - 12, FLOOR_Y + 46, 2, 12);
 
-        ctx.strokeStyle = '#0284c7';
-        ctx.beginPath();
-        ctx.moveTo(gap.end - 8, FLOOR_Y + 18);
-        ctx.bezierCurveTo(gap.end - 12, FLOOR_Y + 35, gap.end - 16, FLOOR_Y + 48, gap.end - 14, FLOOR_Y + 60);
-        ctx.stroke();
-
-        // Flashing blue/white sparks popping in the abyss
-        if ((s.frame + gap.start) % 24 < 12) {
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.arc(gap.start + 14, FLOOR_Y + 65, 3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(gap.start + 14, FLOOR_Y + 65, 1.5, 0, Math.PI * 2);
-          ctx.fill();
+        // Pixel electric sparks popping in the abyss
+        if ((s.frame + gap.start) % 20 < 10) {
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(gap.start + 8, FLOOR_Y + 60, 6, 2);
+          ctx.fillRect(gap.start + 10, FLOOR_Y + 58, 2, 6);
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(gap.start + 6, FLOOR_Y + 62, 2, 2);
+          ctx.fillRect(gap.start + 14, FLOOR_Y + 58, 2, 2);
         }
       }
 
       // ============================================
-      // D. DRAW PLATFORMS & OBSTACLES (HIGH CONTRAST)
-      // Solid foreground surfaces have drop-shadows & distinct dark borders!
+      // D. DRAW PLATFORMS & OBSTACLES (16-BIT/32-BIT PIXEL ART)
+      // Cohesive neutral office grays (#F2F2F2, #D4D4D8, #8A8A93, #3F3F46, #18181B)
+      // with sharp #18181B outlines & bright #FFCC00 walkable top surface lip!
       // ============================================
       for (const plat of s.platforms) {
-        if (plat.y === FLOOR_Y) continue; // Handled in ground renderer
+        if (plat.y === FLOOR_Y) continue;
 
-        // Deep drop-shadow onto wall background
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.fillRect(plat.x + 3, plat.y + 6, plat.w, plat.h);
+        const px = Math.round(plat.x);
+        const py = Math.round(plat.y);
+        const pw = Math.round(plat.w);
+        const ph = Math.round(plat.h);
+
+        // Crisp pixel drop-shadow
+        ctx.fillStyle = 'rgba(24, 24, 27, 0.45)';
+        ctx.fillRect(px + 4, py + 4, pw, ph);
 
         if (plat.type === 'bounce_chair') {
-          // Bouncy Office Chair (Spring Trampoline!)
-          ctx.fillStyle = '#1e293b';
-          ctx.beginPath();
-          ctx.roundRect(plat.x + 2, plat.y + 4, plat.w - 4, 12, 3);
-          ctx.fill();
-          ctx.strokeStyle = '#ffd500';
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          const cx = px + Math.round(pw / 2);
+          // Pixel base & wheels
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(cx - 12, py + ph - 4, 24, 4);
+          ctx.fillStyle = '#8A8A93';
+          ctx.fillRect(cx - 10, py + ph - 2, 4, 2);
+          ctx.fillRect(cx + 6, py + ph - 2, 4, 2);
 
-          // Metal spring
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(plat.x + plat.w / 2, plat.y + 16);
-          ctx.lineTo(plat.x + plat.w / 2 - 6, plat.y + 22);
-          ctx.lineTo(plat.x + plat.w / 2 + 6, plat.y + 28);
-          ctx.lineTo(plat.x + plat.w / 2, plat.y + 34);
-          ctx.stroke();
+          // Pixel coiled steel spring (zigzag blocks)
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(cx - 6, py + 14, 12, ph - 18);
+          for (let sy = py + 15; sy < py + ph - 5; sy += 4) {
+            ctx.fillStyle = (sy / 4) % 2 === 0 ? '#D4D4D8' : '#8A8A93';
+            ctx.fillRect(cx - 5, sy, 10, 2);
+          }
 
-          // Visual bounce icon above chair (boing spring icon)
-          ctx.fillStyle = '#ffd500';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('▲', plat.x + plat.w / 2, plat.y - 3);
+          // Pixel bouncy ergonomic cushion with #FFCC00 pad
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py + 2, pw, 14);
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(px + 2, py + 6, pw - 4, 8);
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(px + 2, py + 3, pw - 4, 4);
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(px + 4, py + 3, pw - 8, 2);
+
+          // Animated pixel up-chevron above chair
+          const bounceOff = (Math.floor(s.frame / 8) % 2) * 2;
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(cx - 5, py - 8 - bounceOff, 10, 6);
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(cx - 1, py - 9 - bounceOff, 2, 2);
+          ctx.fillRect(cx - 3, py - 7 - bounceOff, 6, 2);
+          ctx.fillRect(cx - 5, py - 5 - bounceOff, 2, 2);
+          ctx.fillRect(cx + 3, py - 5 - bounceOff, 2, 2);
         } else if (plat.type === 'moving_plat') {
-          // High-Tech Moving Platform with Motion Indicators & Thrusters
           const isVert = plat.vy !== undefined;
-          ctx.fillStyle = '#0369a1';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+          // Heavy steel rail chassis
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#27272A';
+          ctx.fillRect(px + 6, py + 6, pw - 12, ph - 8);
 
-          // Top non-slip cyber grip rail
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(plat.x, plat.y, plat.w, 3);
+          // Yellow & graphite hazard corner bolts
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(px + 2, py + 2, pw - 4, 3);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(px + 4, py + 2, pw - 8, 1);
 
-          // Dark inner core
-          ctx.fillStyle = '#082f49';
-          ctx.fillRect(plat.x + 3, plat.y + 3, plat.w - 6, plat.h - 6);
+          // Pixel rivets along sides
+          ctx.fillStyle = '#D4D4D8';
+          ctx.fillRect(px + 4, py + 7, 2, 2);
+          ctx.fillRect(px + pw - 6, py + 7, 2, 2);
 
-          // Directional motion indicator
-          ctx.fillStyle = '#facc15';
-          ctx.font = 'bold 9px monospace';
-          ctx.textAlign = 'center';
-          const dirSymbol = isVert
-            ? ((plat.vy ?? 0) >= 0 ? '▼' : '▲')
-            : ((plat.vx ?? 0) >= 0 ? '►' : '◄');
-          ctx.fillText(dirSymbol, plat.x + plat.w / 2, plat.y + 10);
+          // Crisp pixel directional indicator in center
+          const midX = px + Math.round(pw / 2);
+          const midY = py + 8;
+          ctx.fillStyle = '#FFCC00';
+          if (isVert) {
+            if ((plat.vy ?? 0) >= 0) {
+              ctx.fillRect(midX - 3, midY - 1, 6, 2);
+              ctx.fillRect(midX - 1, midY + 1, 2, 2);
+            } else {
+              ctx.fillRect(midX - 1, midY - 1, 2, 2);
+              ctx.fillRect(midX - 3, midY + 1, 6, 2);
+            }
+          } else {
+            if ((plat.vx ?? 0) >= 0) {
+              ctx.fillRect(midX - 3, midY, 4, 2);
+              ctx.fillRect(midX + 1, midY - 1, 2, 4);
+            } else {
+              ctx.fillRect(midX - 1, midY, 4, 2);
+              ctx.fillRect(midX - 3, midY - 1, 2, 4);
+            }
+          }
 
-          // Pulsing cyan levitation thrusters on underside corners
-          const pulseAlpha = 0.6 + Math.sin(s.frame * 0.2) * 0.35;
-          ctx.fillStyle = `rgba(56, 189, 248, ${pulseAlpha})`;
-          ctx.fillRect(plat.x + 4, plat.y + plat.h - 2, 8, 3);
-          ctx.fillRect(plat.x + plat.w - 12, plat.y + plat.h - 2, 8, 3);
-
-          // High contrast border
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+          // Pixel thruster flame ticks underneath
+          const thrustTick = Math.floor(s.frame / 5) % 2 === 0;
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(px + 6, py + ph, 8, thrustTick ? 4 : 2);
+          ctx.fillRect(px + pw - 14, py + ph, 8, thrustTick ? 4 : 2);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(px + 8, py + ph, 4, 2);
+          ctx.fillRect(px + pw - 12, py + ph, 4, 2);
         } else if (plat.type === 'tall_obstacle') {
-          // Tall cabinet / archive stack blocking ground
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.fillStyle = '#ffd500';
-          ctx.fillRect(plat.x, plat.y, plat.w, 4);
+          // Pixel industrial filing cabinet / server rack / office fridge
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          // Metallic vertical highlight on left edge
+          ctx.fillStyle = '#71717A';
+          ctx.fillRect(px + 2, py + 5, 4, ph - 7);
+          ctx.fillStyle = '#27272A';
+          ctx.fillRect(px + pw - 6, py + 5, 4, ph - 7);
 
-          // Draw handles & shelves
-          for (let dy = plat.y + 20; dy < plat.y + plat.h - 10; dy += 28) {
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(plat.x + 4, dy, plat.w - 8, 2);
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(plat.x + plat.w / 2 - 8, dy + 8, 16, 4);
+          // Draw crisp pixel cabinet drawers + metallic handles + yellow label tags
+          for (let dy = py + 12; dy < py + ph - 16; dy += 26) {
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(px + 6, dy, pw - 12, 22);
+            ctx.fillStyle = '#52525B';
+            ctx.fillRect(px + 8, dy + 2, pw - 16, 18);
+            ctx.fillStyle = '#8A8A93';
+            ctx.fillRect(px + 8, dy + 2, pw - 16, 2);
+            // Label holder & silver pull handle
+            ctx.fillStyle = '#FFCC00';
+            ctx.fillRect(px + Math.round(pw / 2) - 5, dy + 6, 10, 4);
+            ctx.fillStyle = '#D4D4D8';
+            ctx.fillRect(px + Math.round(pw / 2) - 7, dy + 13, 14, 3);
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(px + Math.round(pw / 2) - 5, dy + 15, 10, 1);
           }
         } else if (plat.type === 'pipe_duct') {
-          // Overhead Ventilation Pipe
-          ctx.fillStyle = '#64748b';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(plat.x, plat.y, plat.w, 3);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
-        } else if (plat.type === 'yago_desk') {
-          // Executive Desk of Yago (fine walnut wood)
-          ctx.fillStyle = '#3b1d11';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.fillStyle = '#7c2d12';
-          ctx.fillRect(plat.x, plat.y, plat.w, 4);
-          ctx.fillStyle = '#ffd500';
-          ctx.fillRect(plat.x + plat.w / 2 - 25, plat.y + 5, 50, 6);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
-        } else if (plat.type === 'dining_table') {
-          // Dining table
-          ctx.fillStyle = '#e0f2fe';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.fillStyle = '#0284c7';
-          ctx.fillRect(plat.x, plat.y, plat.w, 3);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
-        } else if (plat.type === 'vending') {
-          ctx.fillStyle = '#dc2626';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(plat.x, plat.y, plat.w, 3);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
-        } else if (plat.type === 'shelf') {
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.fillStyle = '#ffd500';
-          ctx.fillRect(plat.x, plat.y, plat.w, 3);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+          // Pixel brushed-steel overhead ventilation duct with riveted seams
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#8A8A93';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#D4D4D8';
+          ctx.fillRect(px + 2, py + 4, pw - 4, 3);
+          ctx.fillStyle = '#52525B';
+          ctx.fillRect(px + 2, py + ph - 4, pw - 4, 2);
 
-          const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7'];
-          for (let bx = 8; bx < plat.w - 18; bx += 14) {
-            ctx.fillStyle = colors[(bx * 3) % colors.length];
-            ctx.fillRect(plat.x + bx, plat.y - 11, 10, 11);
+          // Vertical steel flanges & bolts every 28px
+          for (let sx = px + 24; sx < px + pw - 8; sx += 28) {
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(sx, py, 2, ph);
+            ctx.fillStyle = '#D4D4D8';
+            ctx.fillRect(sx - 2, py + 6, 2, 2);
+            ctx.fillRect(sx + 2, py + 6, 2, 2);
+          }
+        } else if (plat.type === 'yago_desk') {
+          // Executive dark graphite & walnut pixel desk with yellow nameplate
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#27272A';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#52525B';
+          ctx.fillRect(px + 4, py + 6, pw - 8, 2);
+          // Pixel nameplate + desk legs
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(px + Math.round(pw / 2) - 20, py + 8, 40, 5);
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px + Math.round(pw / 2) - 16, py + 10, 32, 1);
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px + 6, py + ph, 6, 12);
+          ctx.fillRect(px + pw - 12, py + ph, 6, 12);
+          ctx.fillStyle = '#52525B';
+          ctx.fillRect(px + 8, py + ph, 2, 10);
+          ctx.fillRect(px + pw - 10, py + ph, 2, 10);
+        } else if (plat.type === 'dining_table') {
+          // Clean crisp pixel office canteen table (#F2F2F2 / #D4D4D8 + steel apron)
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#D4D4D8';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(px + 2, py + 4, pw - 4, 4);
+          ctx.fillStyle = '#8A8A93';
+          ctx.fillRect(px + 2, py + ph - 5, pw - 4, 3);
+          // Table steel legs
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px + 8, py + ph, 4, 10);
+          ctx.fillRect(px + pw - 12, py + ph, 4, 10);
+        } else if (plat.type === 'vending') {
+          // Pixel vending counter top with lit snack window dots
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(px + 4, py + 7, pw - 8, 6);
+          for (let vx = px + 10; vx < px + pw - 14; vx += 14) {
+            ctx.fillStyle = '#F2F2F2';
+            ctx.fillRect(vx, py + 8, 8, 4);
+          }
+        } else if (plat.type === 'shelf') {
+          // Pixel steel office shelf with crisp pixel-art books sitting on top
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#52525B';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#8A8A93';
+          ctx.fillRect(px + 4, py + 6, pw - 8, 2);
+
+          // Small pixel brackets underneath
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px + 8, py + ph, 6, 8);
+          ctx.fillRect(px + pw - 14, py + ph, 6, 8);
+
+          // Decorative pixel book spines lined along back edge (non-solid visual flavor)
+          const bookColors = ['#3F3F46', '#71717A', '#FFCC00', '#52525B', '#D4D4D8'];
+          for (let bx = 10; bx < pw - 20; bx += 14) {
+            const bh = 8 + ((bx * 3) % 5);
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(px + bx, py - bh, 10, bh);
+            ctx.fillStyle = bookColors[(bx / 14) % bookColors.length];
+            ctx.fillRect(px + bx + 2, py - bh + 2, 6, bh - 2);
           }
         } else if (plat.type === 'cabinet') {
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-          ctx.fillStyle = '#64748b';
-          ctx.fillRect(plat.x, plat.y, plat.w, 3);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+          // Pixel server/storage cabinet platform with indicator lights
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#27272A';
+          ctx.fillRect(px + 6, py + 7, pw - 12, ph - 10);
+          // Blinking server pixel LEDs
+          for (let lx = px + 10; lx < px + pw - 12; lx += 12) {
+            const ledOn = ((s.frame >> 3) + lx) % 3 !== 0;
+            ctx.fillStyle = ledOn ? '#FFCC00' : '#71717A';
+            ctx.fillRect(lx, py + 9, 4, 2);
+          }
         } else {
-          // Standard office desk
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(plat.x, plat.y, plat.w, 6);
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(plat.x, plat.y + 6, plat.w, plat.h - 6);
-          ctx.strokeStyle = '#090d16';
+          // Standard pixel office desk / lobby platform
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+          ctx.fillStyle = '#71717A';
+          ctx.fillRect(px + 4, py + 7, pw - 8, 2);
+          // Desk legs
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(px + 6, py + ph, 4, 10);
+          ctx.fillRect(px + pw - 10, py + ph, 4, 10);
+        }
+
+        // Universal 16-bit gameplay readability cue:
+        // Crisp 2px #18181B outline + bright #FFCC00 walkable top edge + 1px off-white sheen
+        if (plat.type !== 'bounce_chair') {
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(px + 2, py + 2, pw - 4, 3);
+          ctx.fillStyle = '#FEF9C3';
+          ctx.fillRect(px + 2, py + 2, pw - 4, 1);
+          ctx.strokeStyle = '#18181B';
           ctx.lineWidth = 2;
-          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
         }
       }
 
       // ============================================
-      // E. DRAW COLLECTIBLES: THE 6 TEAM OBJECTS
+      // E. DRAW COLLECTIBLES: 100% BESPOKE 16-BIT PIXEL ART SPRITES
+      // Zero OS font emojis on canvas — every item is hand-plotted on a 2px pixel grid!
       // ============================================
+      const drawPixelCollectibleSprite = (idx: number, cx: number, cy: number) => {
+        const ox = Math.round(cx);
+        const oy = Math.round(cy);
+        const P = 2; // 2px pixel unit
+        const pxRect = (gx: number, gy: number, gw: number, gh: number, color: string) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(ox + gx * P, oy + gy * P, gw * P, gh * P);
+        };
+
+        if (idx === 0) {
+          // 0. Ana: Pixel iPhone (dark chassis, blue lit screen, yellow alert dot)
+          pxRect(-5, -8, 10, 16, '#18181B');
+          pxRect(-4, -7, 8, 14, '#3F3F46');
+          pxRect(-3, -5, 6, 10, '#38BDF8');
+          pxRect(-2, -4, 2, 3, '#E0F2FE'); // screen glare
+          pxRect(1, -4, 2, 2, '#FFCC00'); // notification badge
+          pxRect(-1, -6, 2, 1, '#18181B'); // earpiece
+          pxRect(-2, 6, 4, 1, '#D4D4D8'); // home bar
+        } else if (idx === 1) {
+          // 1. Susana: Pixel Golden Square Glasses
+          pxRect(-8, -4, 7, 7, '#18181B');
+          pxRect(1, -4, 7, 7, '#18181B');
+          pxRect(-1, -2, 2, 2, '#18181B'); // bridge outline
+          pxRect(-7, -3, 5, 5, '#FFCC00');
+          pxRect(2, -3, 5, 5, '#FFCC00');
+          pxRect(-1, -2, 2, 1, '#FFCC00'); // gold bridge
+          pxRect(-6, -2, 3, 3, '#BAE6FD'); // left lens
+          pxRect(3, -2, 3, 3, '#BAE6FD'); // right lens
+          pxRect(-6, -2, 1, 1, '#FFFFFF'); // glint
+          pxRect(3, -2, 1, 1, '#FFFFFF'); // glint
+        } else if (idx === 2) {
+          // 2. Laura: Pixel DSLR Camera (crisp dark body, viewfinder prism, shutter button, stepped glass lens)
+          // Top viewfinder hump + shutter button
+          pxRect(-3, -7, 6, 3, '#18181B');
+          pxRect(-2, -6, 4, 2, '#3F3F46');
+          pxRect(4, -6, 2, 2, '#FFCC00'); // yellow shutter button
+          // Main camera body
+          pxRect(-8, -4, 16, 11, '#18181B');
+          pxRect(-7, -3, 14, 9, '#27272A');
+          pxRect(-7, -3, 14, 2, '#52525B'); // top metallic rim
+          // Right ergonomic grip + flash glint
+          pxRect(-6, -2, 2, 2, '#F2F2F2');
+          pxRect(4, -1, 2, 6, '#3F3F46');
+          // Stepped pixel camera lens barrel
+          pxRect(-3, -2, 6, 7, '#18181B');
+          pxRect(-4, -1, 8, 5, '#18181B');
+          pxRect(-3, -1, 6, 5, '#52525B');
+          pxRect(-2, 0, 4, 3, '#09090B');
+          pxRect(-2, 0, 2, 2, '#38BDF8'); // blue optical glass reflection
+          pxRect(-2, 0, 1, 1, '#FFFFFF'); // sharp lens specular
+        } else if (idx === 3) {
+          // 3. María: Pixel Hardcover Book with #FFCC00 Bookmark Ribbon!
+          // Outer dark #18181B outline
+          pxRect(-7, -8, 14, 15, '#18181B');
+          // Spine (deep cobalt)
+          pxRect(-6, -7, 3, 13, '#1E3A8A');
+          pxRect(-6, -5, 3, 1, '#FFCC00'); // gold spine band
+          pxRect(-6, 3, 3, 1, '#FFCC00'); // gold spine band
+          // Front cover (rich royal blue)
+          pxRect(-3, -7, 9, 11, '#2563EB');
+          pxRect(-2, -6, 7, 1, '#60A5FA'); // top highlight
+          // Cover emblem plate
+          pxRect(-1, -4, 5, 4, '#FFCC00');
+          pxRect(0, -3, 3, 2, '#1E3A8A');
+          // Crisp off-white page block along bottom edge
+          pxRect(-3, 4, 9, 2, '#F2F2F2');
+          pxRect(-3, 5, 9, 1, '#D4D4D8');
+          // Dangling yellow bookmark ribbon protruding below pages!
+          pxRect(1, 5, 2, 4, '#FFCC00');
+          pxRect(1, 9, 1, 1, '#CA8A04');
+          pxRect(2, 9, 1, 1, '#18181B');
+        } else if (idx === 4) {
+          // 4. Belén: Pixel Studio Headphones
+          pxRect(-6, -8, 12, 2, '#18181B');
+          pxRect(-7, -6, 2, 5, '#18181B');
+          pxRect(5, -6, 2, 5, '#18181B');
+          pxRect(-5, -7, 10, 2, '#FFCC00'); // yellow studio headband
+          pxRect(-6, -5, 2, 4, '#D4D4D8'); // sliders
+          pxRect(4, -5, 2, 4, '#D4D4D8');
+          // Left & right earcups
+          pxRect(-8, -2, 4, 8, '#18181B');
+          pxRect(4, -2, 4, 8, '#18181B');
+          pxRect(-7, -1, 2, 6, '#3F3F46');
+          pxRect(5, -1, 2, 6, '#3F3F46');
+          pxRect(-7, 1, 1, 2, '#FFCC00');
+          pxRect(6, 1, 1, 2, '#FFCC00');
+        } else {
+          // 5. Henry: Pixel Open Laptop
+          // Screen lid
+          pxRect(-7, -8, 14, 9, '#18181B');
+          pxRect(-6, -7, 12, 7, '#3F3F46');
+          pxRect(-5, -6, 10, 5, '#09090B');
+          // Pixel code lines on screen
+          pxRect(-4, -5, 4, 1, '#4ADE80');
+          pxRect(-4, -3, 7, 1, '#FFCC00');
+          pxRect(-4, -2, 5, 1, '#38BDF8');
+          // Keyboard base
+          pxRect(-9, 1, 18, 5, '#18181B');
+          pxRect(-8, 2, 16, 3, '#8A8A93');
+          pxRect(-6, 3, 12, 1, '#D4D4D8');
+        }
+      };
+
+      const drawPixelCornerBrackets = (cx: number, cy: number, half: number, color: string) => {
+        const x = Math.round(cx);
+        const y = Math.round(cy);
+        ctx.fillStyle = color;
+        // Top-left
+        ctx.fillRect(x - half, y - half, 6, 2);
+        ctx.fillRect(x - half, y - half, 2, 6);
+        // Top-right
+        ctx.fillRect(x + half - 6, y - half, 6, 2);
+        ctx.fillRect(x + half - 2, y - half, 2, 6);
+        // Bottom-left
+        ctx.fillRect(x - half, y + half - 2, 6, 2);
+        ctx.fillRect(x - half, y + half - 6, 2, 6);
+        // Bottom-right
+        ctx.fillRect(x + half - 6, y + half - 2, 6, 2);
+        ctx.fillRect(x + half - 2, y + half - 6, 2, 6);
+      };
+
       for (const item of s.collectibles) {
         if (!item.collected) {
-          const bob = Math.sin(s.frame * 0.1 + item.id) * 4;
+          const bob = Math.round(Math.sin(s.frame * 0.1 + item.id) * 4);
+          const ix = Math.round(item.x);
+          const iy = Math.round(item.y + bob);
           ctx.textAlign = 'center';
 
           if (item.type === 'team_object' && item.objectIdx !== undefined) {
             const objData = TEAM_OBJECTS[item.objectIdx];
 
-            // Golden pulsating particle aura
-            const auraPulse = 20 + Math.sin(s.frame * 0.12) * 3;
-            ctx.strokeStyle = '#ffd500';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(item.x, item.y + bob - 7, auraPulse, 0, Math.PI * 2);
-            ctx.stroke();
+            // Animated 16-bit pixel corner frame pulsing cleanly
+            const bracketHalf = 18 + (Math.floor(s.frame / 10) % 2) * 2;
+            drawPixelCornerBrackets(ix, iy - 6, bracketHalf, '#FFCC00');
 
-            // Render high-definition icon representation
-            ctx.font = '28px sans-serif';
-            ctx.fillText(objData.icon, item.x, item.y + bob);
+            // Subtle dark pixel backing plate so item pops over every background
+            ctx.fillStyle = 'rgba(24, 24, 27, 0.72)';
+            ctx.fillRect(ix - 14, iy - 20, 28, 28);
 
-            // Detailed nametag above object
-            ctx.fillStyle = '#191919';
-            ctx.beginPath();
-            ctx.roundRect(item.x - 44, item.y + bob - 38, 88, 16, 4);
-            ctx.fill();
-            ctx.strokeStyle = '#ffd500';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
+            // Crisp custom 16-bit pixel-art team item
+            drawPixelCollectibleSprite(item.objectIdx, ix, iy - 6);
 
-            ctx.fillStyle = '#ffd500';
-            ctx.font = 'bold 9px sans-serif';
-            ctx.fillText(objData.owner.toUpperCase(), item.x, item.y + bob - 26);
+            // Crisp rectangular pixel nametag (no roundRect!)
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(ix - 38, iy - 42, 76, 16);
+            ctx.strokeStyle = '#FFCC00';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(ix - 38, iy - 42, 76, 16);
+
+            ctx.fillStyle = '#FFCC00';
+            ctx.font = 'bold 10px monospace';
+            ctx.fillText(objData.owner.toUpperCase(), ix, iy - 30);
           } else if (item.type === 'coffee') {
-            // Vitality emerald recharge aura
-            const healPulse = 16 + Math.sin(s.frame * 0.15) * 2;
-            ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.arc(item.x, item.y + bob - 6, healPulse, 0, Math.PI * 2);
-            ctx.stroke();
+            // Pixel emerald corner markers
+            const healHalf = 14 + (Math.floor(s.frame / 12) % 2) * 2;
+            drawPixelCornerBrackets(ix, iy - 6, healHalf, '#4ADE80');
 
-            // Rising coffee steam
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-            ctx.beginPath();
-            ctx.arc(item.x - 3, item.y + bob - 16 + Math.sin(s.frame * 0.2) * 2, 2, 0, Math.PI * 2);
-            ctx.arc(item.x + 3, item.y + bob - 20 + Math.cos(s.frame * 0.2) * 2, 2.5, 0, Math.PI * 2);
-            ctx.fill();
+            // Animated pixel coffee steam squares
+            const steamShift = (Math.floor(s.frame / 8) % 3) * 2;
+            ctx.fillStyle = '#F2F2F2';
+            ctx.fillRect(ix - 4, iy - 18 - steamShift, 2, 4);
+            ctx.fillRect(ix + 2, iy - 20 - ((steamShift + 2) % 6), 2, 4);
 
-            // +35 VIDA indicator pill
-            ctx.fillStyle = '#064e3b';
-            ctx.beginPath();
-            ctx.roundRect(item.x - 25, item.y + bob - 28, 50, 13, 3);
-            ctx.fill();
-            ctx.strokeStyle = '#4ade80';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            ctx.fillStyle = '#4ade80';
+            // Pixel Ceramic Coffee Mug (2px grid)
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(ix - 8, iy - 12, 14, 14);
+            ctx.fillRect(ix + 6, iy - 10, 4, 8); // handle outer
+            ctx.fillStyle = '#F2F2F2';
+            ctx.fillRect(ix - 6, iy - 10, 10, 10);
+            ctx.fillStyle = '#D4D4D8';
+            ctx.fillRect(ix + 2, iy - 10, 2, 10); // right shadow
+            ctx.fillStyle = '#FFCC00';
+            ctx.fillRect(ix - 6, iy - 6, 10, 3); // corporate yellow stripe
+            ctx.fillStyle = '#78350F';
+            ctx.fillRect(ix - 6, iy - 10, 10, 2); // hot coffee surface
+            ctx.fillStyle = '#F2F2F2';
+            ctx.fillRect(ix + 6, iy - 8, 2, 4); // handle hole highlight
+
+            // Sharp pixel +35 VIDA badge
+            ctx.fillStyle = '#052E16';
+            ctx.fillRect(ix - 26, iy - 36, 52, 13);
+            ctx.strokeStyle = '#4ADE80';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(ix - 26, iy - 36, 52, 13);
+            ctx.fillStyle = '#4ADE80';
             ctx.font = 'bold 8px monospace';
-            ctx.fillText('+35 VIDA', item.x, item.y + bob - 19);
-
-            ctx.font = '24px sans-serif';
-            ctx.fillText('☕', item.x, item.y + bob);
+            ctx.fillText('+35 VIDA', ix, iy - 26);
           } else {
-            // Bonus Tag
-            ctx.fillStyle = '#ffd500';
-            ctx.fillRect(item.x - 12, item.y + bob - 12, 24, 16);
-            ctx.fillStyle = '#000000';
-            ctx.font = 'bold 8px sans-serif';
-            ctx.fillText('fnac', item.x, item.y + bob);
-
-            // +20 VIDA indicator pill
-            ctx.fillStyle = '#075985';
-            ctx.beginPath();
-            ctx.roundRect(item.x - 25, item.y + bob - 28, 50, 13, 3);
-            ctx.fill();
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            ctx.fillStyle = '#38bdf8';
+            // Pixel Fnac Yellow Price Tag
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(ix - 14, iy - 14, 28, 18);
+            ctx.fillStyle = '#FFCC00';
+            ctx.fillRect(ix - 12, iy - 12, 24, 14);
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(ix - 10, iy - 10, 3, 3); // tag hole
             ctx.font = 'bold 8px monospace';
-            ctx.fillText('+20 VIDA', item.x, item.y + bob - 19);
+            ctx.fillText('fnac', ix + 2, iy - 2);
+
+            // Sharp pixel +20 VIDA badge
+            ctx.fillStyle = '#082F49';
+            ctx.fillRect(ix - 26, iy - 32, 52, 13);
+            ctx.strokeStyle = '#38BDF8';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(ix - 26, iy - 32, 52, 13);
+            ctx.fillStyle = '#38BDF8';
+            ctx.font = 'bold 8px monospace';
+            ctx.fillText('+20 VIDA', ix, iy - 22);
           }
         }
       }
 
       // ============================================
-      // F. DRAW HAZARDS (NO TEXT TITLES! DISTINGUISHED BY VISUAL CUES)
-      // Visual Language: Crimson warning auras, caution stripes, sparks, and icons
+      // F. DRAW HAZARDS (100% COHESIVE 16-BIT PIXEL ART — NO TEXT TITLES!)
+      // Crisp dark #18181B outlines, red/yellow warning cues, zero blurry arcs/ellipses
       // ============================================
       for (const h of s.hazards) {
         ctx.save();
+        const hx = Math.round(h.x);
+        const hy = Math.round(h.y);
+        const hw = Math.round(h.w);
+        const hh = Math.round(h.h);
 
         if (h.type === 'teams') {
-          const pulse = Math.sin(s.frame * 0.18) * 3;
-          const wobble = Math.sin(s.frame * 0.28) * 0.05;
+          const pulse = Math.round(Math.sin(s.frame * 0.18) * 3);
+          const bx = hx - 3;
+          const by = hy + pulse - 1;
+          const bw = hw + 6;
+          const bh = hh + 2;
 
-          ctx.save();
-          ctx.translate(h.x + h.w / 2, h.y + h.h / 2 + pulse);
-          ctx.rotate(wobble);
+          // Expanding stepped pixel warning brackets (replaces smooth arc ring)
+          const step = Math.floor(s.frame / 6) % 4;
+          const pad = 4 + step * 3;
+          if (step < 3) {
+            ctx.fillStyle = step === 0 ? '#EF4444' : '#F87171';
+            // Top-left & bottom-right pixel wave brackets
+            ctx.fillRect(bx - pad, by - pad, 8, 2);
+            ctx.fillRect(bx - pad, by - pad, 2, 8);
+            ctx.fillRect(bx + bw + pad - 8, by + bh + pad - 2, 8, 2);
+            ctx.fillRect(bx + bw + pad - 2, by + bh + pad - 8, 2, 8);
+          }
 
-          const bubbleW = h.w + 6;
-          const bubbleH = h.h + 2;
-          const bx = -bubbleW / 2;
-          const by = -bubbleH / 2;
+          // Stepped 16-bit Pixel Chat Bubble Body (clipped corners via pixel rectangles)
+          const borderCol = s.frame % 14 < 7 ? '#EF4444' : '#18181B';
+          ctx.fillStyle = borderCol;
+          ctx.fillRect(bx + 2, by, bw - 4, bh);
+          ctx.fillRect(bx, by + 2, bw, bh - 4);
+          // Stepped pixel speech pointer tail on bottom-left
+          ctx.fillRect(bx + 8, by + bh, 10, 4);
+          ctx.fillRect(bx + 6, by + bh + 4, 6, 4);
 
-          // Expanding urgent alert soundwave / radar ping rings
-          const ringRad = (s.frame * 1.5) % 36;
-          const ringAlpha = Math.max(0, 1 - ringRad / 36);
-          ctx.strokeStyle = `rgba(239, 68, 68, ${ringAlpha * 0.65})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, ringRad + 14, 0, Math.PI * 2);
-          ctx.stroke();
+          // Inner Teams Indigo pixel fill + top highlight
+          ctx.fillStyle = '#4F46E5';
+          ctx.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
+          ctx.fillStyle = '#6366F1';
+          ctx.fillRect(bx + 4, by + 2, bw - 8, 3);
+          ctx.fillStyle = '#3730A3';
+          ctx.fillRect(bx + 2, by + bh - 6, bw - 4, 4);
+          ctx.fillRect(bx + 8, by + bh - 2, 8, 4);
+          ctx.fillRect(bx + 8, by + bh + 2, 4, 2);
 
-          // Glowing danger halo around chat bubble
-          ctx.fillStyle = 'rgba(91, 95, 199, 0.35)';
-          ctx.beginPath();
-          ctx.roundRect(bx - 3, by - 3, bubbleW + 6, bubbleH + 6, 9);
-          ctx.fill();
+          // Square pixel Teams "T" avatar badge on left
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(bx + 6, by + 6, 16, 16);
+          ctx.fillStyle = '#312E81';
+          ctx.fillRect(bx + 8, by + 8, 12, 12);
+          // Pixel "T" letter
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(bx + 10, by + 10, 8, 2);
+          ctx.fillRect(bx + 13, by + 12, 2, 6);
 
-          // Teams Signature Indigo Chat Bubble Body
-          const bubbleGrad = ctx.createLinearGradient(0, by, 0, by + bubbleH);
-          bubbleGrad.addColorStop(0, '#5b5fc7');
-          bubbleGrad.addColorStop(1, '#444791');
-          ctx.fillStyle = bubbleGrad;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, bubbleW, bubbleH, 7);
-          ctx.fill();
+          // Simulated chat message pixel bar + 3 animated pixel typing squares
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(bx + 26, by + 8, bw - 36, 4);
+          const dotStep = Math.floor(s.frame / 7) % 3;
+          ctx.fillStyle = dotStep === 0 ? '#FFCC00' : '#C7D2FE';
+          ctx.fillRect(bx + 26, by + 16, 4, 4);
+          ctx.fillStyle = dotStep === 1 ? '#FFCC00' : '#C7D2FE';
+          ctx.fillRect(bx + 34, by + 16, 4, 4);
+          ctx.fillStyle = dotStep === 2 ? '#FFCC00' : '#C7D2FE';
+          ctx.fillRect(bx + 42, by + 16, 4, 4);
 
-          // Speech Bubble Pointer Tail (downward-left triangular notch pointing down)
-          ctx.fillStyle = '#444791';
-          ctx.beginPath();
-          ctx.moveTo(bx + 10, by + bubbleH - 1);
-          ctx.lineTo(bx + 3, by + bubbleH + 7);
-          ctx.lineTo(bx + 18, by + bubbleH - 1);
-          ctx.closePath();
-          ctx.fill();
-
-          // Crisp outline for speech bubble & tail
-          ctx.strokeStyle = s.frame % 16 < 8 ? '#ef4444' : '#818cf8';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, bubbleW, bubbleH, 7);
-          ctx.moveTo(bx + 10, by + bubbleH);
-          ctx.lineTo(bx + 3, by + bubbleH + 7);
-          ctx.lineTo(bx + 18, by + bubbleH);
-          ctx.stroke();
-
-          // Circular Teams Avatar Badge on Left
-          ctx.fillStyle = '#3c3e80';
-          ctx.beginPath();
-          ctx.arc(bx + 12, by + bubbleH / 2, 8.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#818cf8';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 9px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('T', bx + 12, by + bubbleH / 2 + 3);
-
-          // Simulated Chat Message text line previews
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.roundRect(bx + 24, by + 7, bubbleW - 34, 4, 2);
-          ctx.fill();
-
-          // Three animated typing indicator dots
-          const dotStep = (s.frame * 0.15) % 3;
-          ctx.fillStyle = '#c7d2fe';
-          ctx.beginPath();
-          ctx.arc(bx + 28, by + 18, dotStep >= 0 ? 2 : 1.5, 0, Math.PI * 2);
-          ctx.arc(bx + 35, by + 18, dotStep >= 1 ? 2 : 1.5, 0, Math.PI * 2);
-          ctx.arc(bx + 42, by + 18, dotStep >= 2 ? 2 : 1.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Glowing Red Warning Alert Badge on top right corner
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(bx + bubbleW - 2, by + 2, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 7px sans-serif';
-          ctx.fillText('!', bx + bubbleW - 2, by + 4.5);
-
-          ctx.restore();
+          // Square pixel red alert "!" badge on top-right
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(bx + bw - 9, by - 5, 12, 12);
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(bx + bw - 7, by - 3, 8, 8);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(bx + bw - 4, by - 2, 2, 4);
+          ctx.fillRect(bx + bw - 4, by + 3, 2, 1);
         } else if (h.type === 'falling_lamp') {
-          // Industrial fluorescent light fixture from the ceiling
           if (h.fallState === 'idle' || h.fallState === 'shaking') {
-            // Twin suspension chains connecting from ceiling girder (y = 44) down to lamp
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(h.x + 8, 44);
-            ctx.lineTo(h.x + 8, h.y);
-            ctx.moveTo(h.x + h.w - 8, 44);
-            ctx.lineTo(h.x + h.w - 8, h.y);
-            ctx.stroke();
+            // Pixel chain links from ceiling girder (y = 44) down to lamp
+            for (let cy = 44; cy < hy; cy += 6) {
+              ctx.fillStyle = (cy / 6) % 2 === 0 ? '#71717A' : '#3F3F46';
+              ctx.fillRect(hx + 8, cy, 2, 4);
+              ctx.fillRect(hx + hw - 10, cy, 2, 4);
+            }
 
-            // Lamp housing
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(h.x, h.y, h.w, h.h);
-            ctx.strokeStyle = h.fallState === 'shaking' ? '#ef4444' : '#64748b';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(h.x, h.y, h.w, h.h);
+            // Pixel fluorescent fixture housing
+            ctx.fillStyle = h.fallState === 'shaking' ? '#EF4444' : '#18181B';
+            ctx.fillRect(hx, hy, hw, hh);
+            ctx.fillStyle = '#3F3F46';
+            ctx.fillRect(hx + 2, hy + 2, hw - 4, hh - 4);
 
-            // Glowing fluorescent tubes
-            ctx.fillStyle = h.fallState === 'shaking' && s.frame % 6 < 3 ? '#94a3b8' : '#f8fafc';
-            ctx.fillRect(h.x + 4, h.y + 3, h.w - 8, 4);
-            ctx.fillRect(h.x + 4, h.y + 9, h.w - 8, 4);
+            // Pixel fluorescent tubes
+            const flicker = h.fallState === 'shaking' && s.frame % 6 < 3;
+            ctx.fillStyle = flicker ? '#71717A' : '#F2F2F2';
+            ctx.fillRect(hx + 4, hy + 4, hw - 8, 3);
+            ctx.fillRect(hx + 4, hy + 9, hw - 8, 3);
 
-            // Severed snapping spark arc if shaking
+            // Snapping yellow pixel sparks & stepped red floor warning strip when shaking
             if (h.fallState === 'shaking') {
-              ctx.strokeStyle = '#facc15';
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.moveTo(h.x + h.w - 8, h.y);
-              ctx.lineTo(h.x + h.w - 3, h.y - 8);
-              ctx.lineTo(h.x + h.w - 12, h.y - 14);
-              ctx.stroke();
+              ctx.fillStyle = '#FFCC00';
+              ctx.fillRect(hx + hw - 10, hy - 4, 4, 2);
+              ctx.fillRect(hx + hw - 6, hy - 8, 2, 4);
+              ctx.fillRect(hx + hw - 14, hy - 10, 4, 2);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(hx + hw - 8, hy - 6, 2, 2);
 
-              // Red danger shadow on the floor below predicting where it will crash!
-              ctx.fillStyle = 'rgba(239, 68, 68, 0.4)';
-              ctx.beginPath();
-              ctx.ellipse(h.x + h.w / 2, FLOOR_Y - 2, h.w / 2, 5, 0, 0, Math.PI * 2);
-              ctx.fill();
+              // Stepped pixel danger marker on floor below
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.55)';
+              ctx.fillRect(hx + 4, FLOOR_Y - 4, hw - 8, 4);
+              ctx.fillStyle = '#EF4444';
+              ctx.fillRect(hx + 10, FLOOR_Y - 6, hw - 20, 2);
             }
           } else if (h.fallState === 'falling') {
-            // Motion blur trail
-            ctx.fillStyle = 'rgba(248, 250, 252, 0.3)';
-            ctx.fillRect(h.x, h.y - 14, h.w, 14);
+            // Pixel speed-line vertical streaks
+            ctx.fillStyle = 'rgba(242, 242, 242, 0.4)';
+            ctx.fillRect(hx + 4, hy - 16, 4, 14);
+            ctx.fillRect(hx + hw - 8, hy - 16, 4, 14);
+            ctx.fillRect(hx + Math.round(hw / 2) - 2, hy - 22, 4, 20);
 
-            // Falling lamp body
-            ctx.fillStyle = '#475569';
-            ctx.fillRect(h.x, h.y, h.w, h.h);
-            ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(h.x, h.y, h.w, h.h);
+            // Falling pixel lamp
+            ctx.fillStyle = '#EF4444';
+            ctx.fillRect(hx, hy, hw, hh);
+            ctx.fillStyle = '#3F3F46';
+            ctx.fillRect(hx + 2, hy + 2, hw - 4, hh - 4);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(hx + 4, hy + 4, hw - 8, hh - 8);
 
-            // Glowing white tubes
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(h.x + 4, h.y + 3, h.w - 8, 10);
-
-            // Shadow on floor grows as lamp descends
-            const progress = (h.y - 44) / (FLOOR_Y - 44);
-            ctx.fillStyle = `rgba(239, 68, 68, ${0.3 + progress * 0.5})`;
-            ctx.beginPath();
-            ctx.ellipse(h.x + h.w / 2, FLOOR_Y - 2, (h.w / 2) * (0.5 + progress * 0.5), 6, 0, 0, Math.PI * 2);
-            ctx.fill();
+            // Growing stepped pixel floor danger marker
+            const progress = Math.min(1, (hy - 44) / (FLOOR_Y - 44));
+            const markW = Math.round(hw * (0.5 + progress * 0.5));
+            const markX = hx + Math.round((hw - markW) / 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.75)';
+            ctx.fillRect(markX, FLOOR_Y - 5, markW, 5);
           } else if (h.fallState === 'broken') {
-            // Shattered glass and bent metal on floor
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(h.x + 6, FLOOR_Y - 8, h.w - 12, 6);
-            ctx.fillStyle = '#e2e8f0';
-            // Broken glass shards
-            ctx.fillRect(h.x, FLOOR_Y - 5, 5, 4);
-            ctx.fillRect(h.x + 12, FLOOR_Y - 6, 6, 5);
-            ctx.fillRect(h.x + 25, FLOOR_Y - 4, 8, 3);
-            ctx.fillRect(h.x + 38, FLOOR_Y - 6, 5, 4);
-            ctx.fillRect(h.x + 48, FLOOR_Y - 5, 6, 3);
+            // Shattered pixel metal casing & crisp glass pixel cubes
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(hx + 4, FLOOR_Y - 8, hw - 8, 8);
+            ctx.fillStyle = '#52525B';
+            ctx.fillRect(hx + 6, FLOOR_Y - 6, hw - 12, 4);
+            ctx.fillStyle = '#F2F2F2';
+            ctx.fillRect(hx, FLOOR_Y - 4, 4, 4);
+            ctx.fillRect(hx + 12, FLOOR_Y - 6, 4, 4);
+            ctx.fillRect(hx + 24, FLOOR_Y - 4, 6, 2);
+            ctx.fillRect(hx + 38, FLOOR_Y - 6, 4, 4);
+            ctx.fillRect(hx + 48, FLOOR_Y - 4, 4, 4);
           }
         } else if (h.type === 'printer_station') {
-          // Rogue Laser Printer shooting papers
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(h.x, h.y + 10, h.w, h.h - 10);
-          ctx.fillStyle = '#f1f5f9';
-          ctx.fillRect(h.x + 2, h.y + 2, h.w - 4, 12);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(h.x, h.y + 2, h.w, h.h - 2);
+          // Crisp 16-bit Pixel Art Rogue Office Printer
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx, hy + 2, hw, hh - 2);
+          // Lower body
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(hx + 2, hy + 14, hw - 4, hh - 16);
+          ctx.fillStyle = '#52525B';
+          ctx.fillRect(hx + 4, hy + 16, hw - 8, 4);
+          // Upper light-gray scanner deck
+          ctx.fillStyle = '#D4D4D8';
+          ctx.fillRect(hx + 2, hy + 4, hw - 4, 10);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(hx + 4, hy + 4, hw - 8, 3);
 
-          // Paper feed slot with black/yellow caution line
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(h.x - 4, h.y + 10, 8, 6);
+          // Paper stack sticking out of top rear tray
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx + 12, hy - 4, 18, 8);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(hx + 14, hy - 2, 14, 6);
 
-          // Flashing red warning beacon on top corner
-          const beaconOn = s.frame % 14 < 7;
-          ctx.fillStyle = beaconOn ? '#ef4444' : '#7f1d1d';
-          ctx.beginPath();
-          ctx.arc(h.x + h.w - 7, h.y + 6, 4, 0, Math.PI * 2);
-          ctx.fill();
+          // Output chute on left with #FFCC00 / #18181B caution pixels
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx - 4, hy + 12, 8, 8);
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(hx - 2, hy + 14, 4, 2);
 
-          // Warning red danger outline
-          ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(h.x - 1, h.y + 1, h.w + 2, h.h);
+          // Flashing square red pixel LED
+          const beaconOn = s.frame % 12 < 6;
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx + hw - 12, hy + 6, 8, 8);
+          ctx.fillStyle = beaconOn ? '#EF4444' : '#7F1D1D';
+          ctx.fillRect(hx + hw - 10, hy + 8, 4, 4);
+
+          // Subtle pixel red warning corners
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(hx - 2, hy, 6, 2);
+          ctx.fillRect(hx - 2, hy, 2, 6);
+          ctx.fillRect(hx + hw - 4, hy, 6, 2);
+          ctx.fillRect(hx + hw, hy, 2, 6);
         } else if (h.type === 'paper_projectile') {
-          // Flying paper sheet projectile
-          ctx.save();
-          ctx.translate(h.x + h.w / 2, h.y + h.h / 2);
-          ctx.rotate(h.rotation || 0);
+          // Crisp Pixel Flying A4 Sheet (no blurred rotation anti-aliasing)
+          const py = hy + Math.round(Math.sin(s.frame * 0.35 + h.id) * 2);
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx, py, hw, hh);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(hx + 2, py + 2, hw - 4, hh - 4);
+          // Folded dog-ear corner
+          ctx.fillStyle = '#D4D4D8';
+          ctx.fillRect(hx + hw - 6, py + 2, 4, 4);
+          // Printed pixel text bars
+          ctx.fillStyle = '#3F3F46';
+          ctx.fillRect(hx + 4, py + 4, hw - 10, 2);
+          ctx.fillRect(hx + 4, py + 8, hw - 8, 2);
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(hx + 4, py + 12, 6, 2);
 
-          // Paper sheet
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(-h.w / 2, -h.h / 2, h.w, h.h);
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(-h.w / 2, -h.h / 2, h.w, h.h);
-
-          // Printed lines on paper
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(-h.w / 2 + 3, -h.h / 2 + 3, h.w - 6, 2);
-          ctx.fillRect(-h.w / 2 + 3, -h.h / 2 + 7, h.w - 8, 2);
-          ctx.fillRect(-h.w / 2 + 3, -h.h / 2 + 11, h.w - 10, 2);
-
-          // Red danger speed streaks behind
-          ctx.restore();
-          ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(h.x + h.w, h.y + h.h / 2);
-          ctx.lineTo(h.x + h.w + 12, h.y + h.h / 2);
-          ctx.stroke();
+          // Stepped red pixel speed trail behind flying sheet
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(hx + hw + 2, py + 4, 6, 2);
+          ctx.fillRect(hx + hw + 4, py + 10, 10, 2);
+          ctx.fillStyle = '#FFCC00';
+          ctx.fillRect(hx + hw + 10, py + 4, 4, 2);
         } else if (h.type === 'water_puddle' || h.type === 'coffee_spill' || h.type === 'soup_spill') {
-          // Slippery liquid puddle with glossy ripple reflections
-          ctx.fillStyle =
+          // Stepped 16-bit Pixel Liquid Puddle (zero ctx.ellipse!)
+          const baseCol =
             h.type === 'water_puddle'
-              ? 'rgba(56, 189, 248, 0.85)'
+              ? '#0284C7'
               : h.type === 'soup_spill'
-              ? '#b45309'
-              : '#3e1f0e';
-          ctx.beginPath();
-          ctx.ellipse(h.x + h.w / 2, h.y + h.h - 3, h.w / 2 + 4, 7, 0, 0, Math.PI * 2);
-          ctx.fill();
+              ? '#B45309'
+              : '#451A03';
+          const midCol =
+            h.type === 'water_puddle'
+              ? '#38BDF8'
+              : h.type === 'soup_spill'
+              ? '#D97706'
+              : '#78350F';
+          const glintCol = h.type === 'water_puddle' ? '#E0F2FE' : '#FDE68A';
 
-          // Glossy reflection sheen
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-          ctx.beginPath();
-          ctx.ellipse(h.x + h.w / 2 - 8, h.y + h.h - 5, h.w / 4, 2, -Math.PI / 12, 0, Math.PI * 2);
-          ctx.fill();
+          const py = hy + hh;
+          // Dark outline bottom layer
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx - 2, py - 6, hw + 4, 6);
+          ctx.fillRect(hx + 4, py - 8, hw - 8, 2);
+          // Main pixel liquid fill
+          ctx.fillStyle = baseCol;
+          ctx.fillRect(hx, py - 5, hw, 4);
+          ctx.fillStyle = midCol;
+          ctx.fillRect(hx + 4, py - 7, hw - 8, 4);
+          ctx.fillRect(hx + 10, py - 9, hw - 20, 2);
 
-          // Miniature yellow caution cone standing at puddle edge
-          const coneX = h.x + 8;
-          ctx.fillStyle = '#f59e0b';
-          ctx.beginPath();
-          ctx.moveTo(coneX - 6, h.y + h.h);
-          ctx.lineTo(coneX, h.y - 4);
-          ctx.lineTo(coneX + 6, h.y + h.h);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(coneX - 3, h.y + 2, 6, 2);
+          // Animated pixel specular shimmer
+          const shimmerOffset = (Math.floor(s.frame / 10) % 2) * 4;
+          ctx.fillStyle = glintCol;
+          ctx.fillRect(hx + 10 + shimmerOffset, py - 7, 8, 2);
+          ctx.fillRect(hx + hw - 22 - shimmerOffset, py - 5, 6, 2);
+
+          // Compact pixel-art caution cone standing beside puddle
+          drawPixelCone(hx + 8, py, true);
         } else if (h.type === 'urgent_briefs') {
-          // Manila folders stack with red danger aura (No text title!)
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
-          ctx.beginPath();
-          ctx.roundRect(h.x - 3, h.y - 3, h.w + 6, h.h + 6, 6);
-          ctx.fill();
+          // Crisp 16-bit Pixel Stack of Urgent Red Folders
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx, hy + 2, hw, hh - 2);
+          // Bottom & top folder layers
+          ctx.fillStyle = '#991B1B';
+          ctx.fillRect(hx + 2, hy + 14, hw - 4, hh - 16);
+          ctx.fillStyle = '#DC2626';
+          ctx.fillRect(hx + 4, hy + 4, hw - 8, 12);
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(hx + 4, hy + 4, hw - 8, 3);
 
-          ctx.fillStyle = '#991b1b';
-          ctx.fillRect(h.x, h.y + 12, h.w, h.h - 12);
-          ctx.fillStyle = '#dc2626';
-          ctx.fillRect(h.x + 4, h.y + 2, h.w - 8, 14);
+          // Crisp off-white pixel pages popping out the top
+          ctx.fillStyle = '#18181B';
+          ctx.fillRect(hx + 6, hy - 4, hw - 12, 8);
+          ctx.fillStyle = '#F2F2F2';
+          ctx.fillRect(hx + 8, hy - 2, hw - 16, 6);
+          ctx.fillStyle = '#D4D4D8';
+          ctx.fillRect(hx + 8, hy + 1, hw - 16, 2);
 
-          // White pages popping out
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(h.x + 6, h.y - 3, h.w - 12, 6);
-
-          // Diagonal black and yellow hazard caution band across front
-          for (let bx = h.x; bx < h.x + h.w; bx += 8) {
-            ctx.fillStyle = Math.floor(bx / 8) % 2 === 0 ? '#facc15' : '#000000';
-            ctx.fillRect(bx, h.y + 16, 8, 8);
+          // Crisp #FFCC00 & #18181B pixel hazard tape across front
+          for (let bx = hx + 2; bx < hx + hw - 2; bx += 6) {
+            ctx.fillStyle = Math.floor((bx - hx) / 6) % 2 === 0 ? '#FFCC00' : '#18181B';
+            ctx.fillRect(bx, hy + 18, 6, 6);
           }
 
-          ctx.strokeStyle = '#dc2626';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(h.x, h.y + 2, h.w, h.h - 2);
+          // Pixel red warning corner brackets
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(hx - 2, hy, 6, 2);
+          ctx.fillRect(hx - 2, hy, 2, 6);
+          ctx.fillRect(hx + hw - 4, hy, 6, 2);
+          ctx.fillRect(hx + hw, hy, 2, 6);
         }
 
         ctx.restore();
       }
 
       // ============================================
-      // G. DRAW GSAP ARCADE DUST PUFFS, PARTICLES & POPUPS
+      // G. DRAW GSAP ARCADE PIXEL DUST PUFFS, PARTICLES & POPUPS
       // ============================================
-      // 1. Arcade Dust Landing Clouds (Puff bubbles animated via GSAP)
+      // 1. Arcade Dust Landing Clouds (Stepped pixel-art puff clusters animated via GSAP)
       for (const d of s.arcadeDust) {
         if (d.alpha <= 0.01) continue;
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, d.alpha));
 
-        const curR = Math.max(1, d.r * d.scale);
+        const curR = Math.max(2, Math.round(d.r * d.scale));
+        const dx = Math.round(d.x);
+        const dy = Math.round(d.y);
 
-        // Outer cloud puff circle
+        // Stepped pixel cross-cluster outline
+        ctx.fillStyle = d.outlineColor;
+        ctx.fillRect(dx - curR, dy - curR + 2, curR * 2, Math.max(2, curR * 2 - 4));
+        ctx.fillRect(dx - curR + 2, dy - curR, Math.max(2, curR * 2 - 4), curR * 2);
+
+        // Inner pixel puff fill
         ctx.fillStyle = d.color;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, curR, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(dx - curR + 2, dy - curR + 2, Math.max(2, curR * 2 - 4), Math.max(2, curR * 2 - 4));
 
-        // Retro arcade comic outline
-        ctx.strokeStyle = d.outlineColor;
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-
-        // 3D/Arcade highlight reflection bubble
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-        ctx.beginPath();
-        ctx.arc(d.x - curR * 0.3, d.y - curR * 0.3, Math.max(0.8, curR * 0.35), 0, Math.PI * 2);
-        ctx.fill();
+        // Crisp 2x2 white pixel highlight
+        if (curR >= 4) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(dx - curR + 3, dy - curR + 3, 2, 2);
+        }
 
         ctx.restore();
       }
 
-      // 2. Standard debris particles
+      // 2. Crisp Pixel Debris Squares
       for (const p of s.particles) {
+        const size = Math.max(2, Math.round(p.r * 2));
         ctx.fillStyle = p.color || `rgba(168, 162, 158, ${p.alpha})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(Math.round(p.x - size / 2), Math.round(p.y - size / 2), size, size);
       }
 
       for (const pop of s.popups) {
-        ctx.fillStyle = pop.color;
+        ctx.fillStyle = '#18181B';
         ctx.globalAlpha = Math.max(0, pop.alpha);
-        ctx.font = 'bold 13px sans-serif';
+        ctx.font = 'bold 12px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
         ctx.globalAlpha = 1;
       }
 
@@ -2890,7 +3123,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       // H. DRAW ESTEBAN SPRITE
       // ============================================
       ctx.save();
-      ctx.translate(s.playerX, s.playerY);
+      ctx.translate(Math.round(s.playerX), Math.round(s.playerY));
 
       let spriteKey = 'walkEast';
 
@@ -2911,12 +3144,11 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       const spriteImg = imagesRef.current[spriteKey];
       const spriteLoaded = spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0;
 
-      // Shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath();
-      const shadowY = s.isDucking ? 26 : 44;
-      ctx.ellipse(17, shadowY, 15, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Stepped pixel ground shadow
+      const shadowY = s.isDucking ? 25 : 42;
+      ctx.fillStyle = 'rgba(24, 24, 27, 0.35)';
+      ctx.fillRect(6, shadowY, 22, 4);
+      ctx.fillRect(10, shadowY - 1, 14, 6);
 
       // Blinking invulnerability effect when recovering from damage
       if (s.invulnerableTimer > 0 && Math.floor(s.frame / 4) % 2 === 0) {
@@ -2979,120 +3211,89 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
   }, [isTropicalMode, buildLevel]);
 
   return (
-    <div className="flex flex-col items-center justify-center p-2 sm:p-4 max-w-6xl mx-auto w-full select-none">
-      {/* Game Window Card Header */}
+    <div className="w-full select-none border border-[#111111] bg-[#111111]">
+      {/* Game Top HUD */}
       <div
         ref={headerBarRef}
-        className="w-full bg-[#191919] text-[#f7f5ef] p-4 rounded-t-2xl border-b-4 border-yellow-400 flex flex-wrap items-center justify-between gap-4 shadow-2xl"
+        className="w-full bg-[#111111] text-[#FFFFFF] px-4 py-3.5 sm:px-6 border-b border-[#2A2A2A] flex flex-wrap items-center justify-between gap-4"
       >
         <div className="flex items-center gap-3">
           <img
             src={SPRITES.walkEast}
-            alt="Esteban Pixel Art"
-            className="w-12 h-12 object-contain pixelated bg-neutral-800 p-1 rounded-xl border border-neutral-700 shadow"
+            alt="Esteban pixel art"
+            className="w-10 h-10 object-contain pixelated bg-[#1F1F1F] p-1 border border-[#2A2A2A]"
           />
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-['Barlow_Condensed'] text-2xl md:text-3xl font-black tracking-tight text-white uppercase m-0 leading-tight">
-                {isTropicalMode ? 'Fuga a Nicaragua: Salida 16:45 🇳🇮' : 'Fuga de la Oficina: Objetivo 16:45 PM'}
-              </h3>
-              <span className="text-[10px] uppercase font-bold bg-yellow-400 text-black px-2 py-0.5 rounded shadow">
-                Nivel Difícil 7.600px
-              </span>
-            </div>
-            <p className="text-xs text-yellow-300 font-medium m-0 flex items-center gap-2 mt-0.5">
-              <span>📍 Zona:</span>
-              <strong
-                ref={zoneBadgeRef}
-                className="text-white bg-neutral-800 px-2 py-0.5 rounded border border-neutral-700 transition-colors"
-              >
+            <h3 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#FFFFFF] leading-tight">
+              La Gran Escapada: Hora 18:45
+            </h3>
+            <p className="text-xs text-[#A3A3A3] mt-0.5">
+              Zona actual:{' '}
+              <strong ref={zoneBadgeRef} className="text-[#FFFFFF] font-semibold">
                 {currentZoneName}
               </strong>
             </p>
           </div>
         </div>
 
-        {/* HUD Info */}
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Work Clock (07:45 AM - 16:45 PM) */}
+        {/* HUD Metrics */}
+        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+          {/* Clock */}
           <div
             ref={timeBadgeRef}
-            className="px-3.5 py-1.5 rounded-lg bg-neutral-800 border border-neutral-700 font-mono text-xs text-yellow-400 font-black shadow flex items-center gap-1.5"
+            className="px-3 py-1.5 bg-[#1C1C1C] border border-[#2A2A2A] font-mono-tabular text-xs text-[#FFCC00] font-semibold"
           >
-            <span>⏰</span>
-            <span>{currentTimeFormatted}</span>
+            {currentTimeFormatted}
           </div>
 
-          {/* Arcade Health Bar (Barra de Vida) */}
+          {/* Health Bar */}
           <div
             ref={healthBarRef}
-            className="px-3 py-1.5 rounded-xl bg-neutral-900 border border-neutral-700/80 shadow-md flex items-center gap-2.5 transition-colors"
-            title={`Barra de Vida: ${health}%`}
+            className="px-3 py-1.5 bg-[#1C1C1C] border border-[#2A2A2A] flex items-center gap-2.5"
+            title={`Vida: ${health}%`}
           >
-            <div className="flex items-center gap-1">
-              <span className="text-sm">⚡</span>
-              <span className="font-['Barlow_Condensed'] font-black uppercase text-[11px] tracking-wider text-neutral-300">
-                VIDA
-              </span>
-            </div>
-
-            {/* Health Bar Track */}
-            <div className="w-24 sm:w-36 h-3.5 bg-neutral-950 rounded-full border border-neutral-700 overflow-hidden relative shadow-inner p-[1px]">
-              {/* Segment notches */}
-              <div className="absolute inset-0 flex justify-between px-1 pointer-events-none z-10 opacity-30">
-                <div className="w-[1px] h-full bg-white" />
-                <div className="w-[1px] h-full bg-white" />
-                <div className="w-[1px] h-full bg-white" />
-              </div>
-              {/* Dynamic Health Fill */}
+            <span className="font-mono-tabular text-[11px] font-semibold text-[#D4D4D4] uppercase">
+              Vida
+            </span>
+            <div className="w-24 sm:w-32 h-3 bg-[#0A0A0A] border border-[#333333] overflow-hidden relative">
               <div
-                className={`h-full rounded-full transition-all duration-200 ${
-                  health > 50
-                    ? 'bg-gradient-to-r from-emerald-500 to-green-400 shadow-[0_0_8px_rgba(74,222,128,0.7)]'
-                    : health > 25
-                    ? 'bg-gradient-to-r from-amber-500 to-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.7)]'
-                    : 'bg-gradient-to-r from-red-600 to-rose-500 animate-pulse shadow-[0_0_10px_rgba(244,63,94,0.9)]'
+                className={`h-full transition-all duration-200 ${
+                  health > 50 ? 'bg-[#22C55E]' : health > 25 ? 'bg-[#FFCC00]' : 'bg-[#EF4444]'
                 }`}
                 style={{ width: `${Math.max(0, Math.min(100, health))}%` }}
               />
             </div>
-
-            <span
-              className={`font-mono text-xs font-black min-w-[34px] text-right ${
-                health > 50 ? 'text-emerald-400' : health > 25 ? 'text-amber-300' : 'text-red-400'
-              }`}
-            >
+            <span className="font-mono-tabular text-xs font-semibold text-[#FFFFFF] min-w-[34px] text-right">
               {health}%
             </span>
           </div>
 
-          {/* The 6 Team Objects Counter */}
+          {/* Objects Counter */}
           <div
             ref={objectsBadgeRef}
-            className="px-3.5 py-1.5 rounded-lg bg-yellow-400 text-black font-mono font-black text-xs shadow flex items-center gap-1.5 transition-transform"
+            className="px-3 py-1.5 bg-[#FFCC00] text-[#111111] font-mono-tabular font-semibold text-xs whitespace-nowrap shrink-0"
           >
-            <span>🎒</span>
-            <span>{objectsCollected.length} / 6 Objetos</span>
+            {objectsCollected.length} / 6 objetos
           </div>
 
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-lg transition-colors cursor-pointer text-lg font-bold"
+              className="px-2.5 py-1 text-sm font-semibold text-[#D4D4D4] hover:text-[#FFFFFF] border border-[#2A2A2A] cursor-pointer"
               title="Cerrar juego"
             >
-              ✕
+              Cerrar
             </button>
           )}
         </div>
       </div>
 
-      {/* Expanded Taller Canvas Container (480px viewport height!) */}
-      <div className="relative w-full bg-[#1e293b] border-x-4 border-neutral-800 overflow-hidden shadow-2xl">
+      {/* Game Canvas Viewport */}
+      <div className="relative w-full bg-[#1e293b] overflow-hidden">
         <canvas
           ref={canvasRef}
-          className="w-full h-[440px] sm:h-[480px] md:h-[520px] block cursor-pointer"
+          className="w-full h-[420px] sm:h-[460px] md:h-[500px] block cursor-pointer pixelated"
           onClick={doJump}
         />
 
@@ -3101,36 +3302,33 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
           <div
             ref={startModalRef}
             onClick={startGame}
-            className="absolute inset-0 bg-black/75 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all hover:bg-black/70"
+            className="absolute inset-0 bg-[#111111]/88 flex flex-col items-center justify-center p-6 text-center cursor-pointer"
           >
-            <div className="flex items-center gap-4 mb-3">
-              <img
-                src={SPRITES.jumpEast}
-                alt="Esteban Saltando"
-                className="w-20 h-20 object-contain pixelated animate-bounce"
-              />
-            </div>
+            <img
+              src={SPRITES.jumpEast}
+              alt="Esteban saltando"
+              className="w-16 h-16 object-contain pixelated mb-4"
+            />
 
-            <h3 className="font-['Barlow_Condensed'] text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-wide uppercase drop-shadow mb-1">
-              {isTropicalMode ? '¡HACIA NICARAGUA A LAS 16:45!' : 'LA GRAN ESCAPADA: HORA 16:45'}
+            <h3 className="font-display text-3xl sm:text-5xl font-extrabold text-[#FFFFFF] tracking-tight mb-3">
+              La Gran Escapada: Hora 18:45
             </h3>
 
-            <p className="text-yellow-400 text-sm md:text-base font-bold mb-4 max-w-xl leading-relaxed">
-              Entraste a las <strong>07:45 AM</strong>. El plataformeo es exigente: esquiva charcos, rebota en las sillas, agáchate bajo Teams (FLECHA ABAJO / S) y <strong>recarga tu barra de vida tomando café ☕ (+35) y reuniendo los 6 objetos del equipo (+45)</strong>. ¡Cruza la Salida a las <strong>16:45 PM</strong>!
+            <p className="text-[#E5E5E5] text-sm sm:text-base max-w-xl leading-relaxed mb-6">
+              Cruza la oficina desde las 07:45 hasta la puerta de salida de las 18:45. Esquiva charcos y avisos de Teams, recarga tu barra de vida tomando café y reúne los seis objetos del equipo por el camino.
             </p>
 
             <button
               ref={startBtnRef}
               type="button"
               onClick={startGame}
-              className="px-8 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-black font-['Barlow_Condensed'] text-2xl font-black uppercase tracking-wider rounded-none shadow-xl transform active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-8 py-3.5 bg-[#FFCC00] hover:bg-[#FFFFFF] text-[#111111] font-display text-lg font-extrabold tracking-tight transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>¡EMPEZAR JORNADA (07:45 AM)!</span>
-              <span>🎮</span>
+              Empezar partida
             </button>
 
-            <p className="text-neutral-300 text-xs mt-3">
-              Usa <strong>FLECHAS / WASD</strong> para correr · <strong>ESPACIO</strong> para saltar · <strong>FLECHA ABAJO / S</strong> para agacharte bajo Teams.
+            <p className="text-[#A3A3A3] text-xs font-mono-tabular mt-4">
+              Flechas o WASD para correr / Espacio para saltar / Abajo o S para agacharse
             </p>
           </div>
         )}
@@ -3139,43 +3337,37 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
         {isVictory && (
           <div
             ref={victoryModalRef}
-            className="absolute inset-0 bg-emerald-950/94 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-fadeIn text-white"
+            className="absolute inset-0 bg-[#111111]/94 flex flex-col items-center justify-center p-6 text-center text-[#FFFFFF]"
           >
-            <span className="text-6xl mb-2 animate-bounce">🎉</span>
-            <h3 className="font-['Barlow_Condensed'] text-5xl md:text-6xl font-black text-yellow-400 uppercase tracking-tight mb-2">
-              ¡OBJETIVO CUMPLIDO: 16:45 PM!
+            <h3 className="font-display text-3xl sm:text-5xl font-extrabold text-[#FFCC00] tracking-tight mb-3">
+              Objetivo cumplido: 18:45 en punto
             </h3>
 
-            <p className="text-sm md:text-base text-emerald-200 max-w-lg mb-4 font-medium leading-relaxed">
-              ¡Esteban ha fichado su salida exactamente a las 16:45 PM! Superaste los fosos, rebotaste en las sillas, pasaste por el despacho de Yago y reuniste los objetos de Ana, Susana, Laura, María, Belén y Henry.
+            <p className="text-sm sm:text-base text-[#E5E5E5] max-w-lg mb-6 leading-relaxed">
+              Has cruzado la puerta de salida tras atravesar todos los despachos, el comedor y el centro de datos con la jornada completada.
             </p>
 
-            <div className="flex flex-wrap justify-center gap-4 mb-6 text-sm font-mono">
-              <div className="bg-neutral-900/80 px-4 py-2.5 rounded-lg border border-emerald-500/40">
-                <span className="text-neutral-400 text-xs block">Objetos del equipo</span>
-                <span className="text-2xl font-bold text-yellow-400">{objectsCollected.length} / 6</span>
+            <div className="grid grid-cols-3 gap-4 mb-6 text-sm font-mono-tabular max-w-md w-full">
+              <div className="bg-[#1C1C1C] px-4 py-3 border border-[#2A2A2A]">
+                <span className="text-[#A3A3A3] text-xs block">Objetos</span>
+                <span className="text-xl font-bold text-[#FFCC00]">{objectsCollected.length} / 6</span>
               </div>
-              <div className="bg-neutral-900/80 px-4 py-2.5 rounded-lg border border-emerald-500/40">
-                <span className="text-neutral-400 text-xs block">Barra de Vida Final</span>
-                <span className="text-2xl font-bold text-emerald-400">{health}%</span>
+              <div className="bg-[#1C1C1C] px-4 py-3 border border-[#2A2A2A]">
+                <span className="text-[#A3A3A3] text-xs block">Vida final</span>
+                <span className="text-xl font-bold text-[#FFFFFF]">{health}%</span>
               </div>
-              <div className="bg-neutral-900/80 px-4 py-2.5 rounded-lg border border-emerald-500/40">
-                <span className="text-neutral-400 text-xs block">Puntuación</span>
-                <span className="text-2xl font-bold text-white">{score}</span>
-              </div>
-              <div className="bg-neutral-900/80 px-4 py-2.5 rounded-lg border border-emerald-500/40">
-                <span className="text-neutral-400 text-xs block">Hora Oficial</span>
-                <span className="text-2xl font-bold text-emerald-400">16:45 PM EN PUNTO</span>
+              <div className="bg-[#1C1C1C] px-4 py-3 border border-[#2A2A2A]">
+                <span className="text-[#A3A3A3] text-xs block">Puntos</span>
+                <span className="text-xl font-bold text-[#FFFFFF]">{score}</span>
               </div>
             </div>
 
             <button
               type="button"
               onClick={startGame}
-              className="px-8 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-black font-['Barlow_Condensed'] text-2xl font-black uppercase tracking-wider rounded-none shadow-xl transform active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-8 py-3.5 bg-[#FFCC00] hover:bg-[#FFFFFF] text-[#111111] font-display text-lg font-extrabold tracking-tight transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>JUGAR DE NUEVO</span>
-              <span>🔄</span>
+              Jugar de nuevo
             </button>
           </div>
         )}
@@ -3184,83 +3376,91 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
         {isGameOver && (
           <div
             ref={gameOverModalRef}
-            className="absolute inset-0 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center animate-fadeIn"
+            className="absolute inset-0 bg-[#111111]/92 flex flex-col items-center justify-center p-6 text-center text-[#FFFFFF]"
           >
-            <span className="text-5xl mb-2">😵‍💫</span>
-            <h3 className="font-['Barlow_Condensed'] text-4xl sm:text-5xl font-black text-red-500 uppercase tracking-tight mb-2">
-              ¡ATRAPADO ANTES DE LAS 16:45!
+            <h3 className="font-display text-3xl sm:text-4xl font-extrabold text-[#FFCC00] tracking-tight mb-3">
+              Te atraparon antes de las 18:45
             </h3>
 
             {crashQuote && (
-              <p className="text-xs md:text-sm text-neutral-300 max-w-md bg-neutral-800/90 border border-neutral-700 p-3 rounded-lg mb-4 italic">
+              <p className="text-sm text-[#E5E5E5] max-w-md bg-[#1C1C1C] border border-[#2A2A2A] p-3.5 mb-4">
                 {crashQuote}
               </p>
             )}
 
-            <p className="text-xs text-yellow-300 max-w-sm mb-5 bg-neutral-900/90 border border-yellow-500/30 px-3 py-2 rounded-lg">
-              💡 <strong>Tip de energía:</strong> Toma café ☕ (+35 VIDA) y recoge los 6 objetos (+45 VIDA) para mantener tu barra de vida a tope.
+            <p className="text-xs text-[#A3A3A3] max-w-sm mb-6">
+              Recuerda recoger cafés y objetos del equipo por el camino para recargar tu barra de vida.
             </p>
 
             <button
               type="button"
               onClick={startGame}
-              className="px-8 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-black font-['Barlow_Condensed'] text-2xl font-black uppercase tracking-wider rounded-none shadow-xl transform active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-8 py-3.5 bg-[#FFCC00] hover:bg-[#FFFFFF] text-[#111111] font-display text-lg font-extrabold tracking-tight transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>REINTENTAR DESDE EL PRINCIPIO (07:45 AM)</span>
-              <span>🔄</span>
+              Reintentar desde las 07:45
             </button>
           </div>
         )}
       </div>
 
-      {/* Control Bar & The 6 Team Objects Inventory */}
-      <div className="w-full bg-[#191919] text-[#e5e4dd] p-4 rounded-b-2xl border-t-2 border-neutral-800 flex flex-wrap items-center justify-between gap-4 text-xs">
-        {/* The 6 Required Team Objects List */}
+      {/* Bottom Inventory & Touch Controls */}
+      <div className="w-full bg-[#111111] text-[#FFFFFF] px-4 py-3.5 sm:px-6 border-t border-[#2A2A2A] flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-neutral-400 font-bold uppercase text-[10px]">Los 6 de Fnac:</span>
-          <div className="flex items-center gap-2">
-            {TEAM_OBJECTS.map((obj, idx) => {
-              const collected = objectsCollected.includes(idx);
-              return (
-                <div
-                  key={obj.id}
-                  title={`${obj.name} (${obj.owner}): ${obj.desc}`}
-                  className={`px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border transition-all ${
-                    collected
-                      ? 'bg-yellow-400 border-yellow-300 text-black scale-105 shadow font-bold'
-                      : 'bg-neutral-800 border-neutral-700 text-neutral-500 opacity-50'
-                  }`}
-                >
-                  <span className="text-sm">{obj.icon}</span>
-                  <span className="text-[10px] hidden sm:inline">{obj.owner}</span>
-                </div>
-              );
-            })}
-          </div>
+          <span className="text-[#A3A3A3] font-mono-tabular text-[11px] uppercase mr-1">
+            Objetos:
+          </span>
+          {TEAM_OBJECTS.map((obj, idx) => {
+            const collected = objectsCollected.includes(idx);
+            return (
+              <div
+                key={obj.id}
+                title={`${obj.name}: ${obj.desc}`}
+                className={`px-2.5 py-1.5 flex items-center gap-1.5 border transition-colors ${
+                  collected
+                    ? 'bg-[#FFCC00] border-[#FFCC00] text-[#111111] font-semibold'
+                    : 'bg-[#1C1C1C] border-[#2A2A2A] text-[#737373]'
+                }`}
+              >
+                <span className="text-sm">{obj.icon}</span>
+                <span className="text-[11px] hidden sm:inline">{obj.owner}</span>
+              </div>
+            );
+          })}
         </div>
 
-        {/* On-Screen Mobile Action Controls */}
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onPointerDown={() => { keysRef.current.left = true; }}
-            onPointerUp={() => { keysRef.current.left = false; }}
-            onPointerLeave={() => { keysRef.current.left = false; }}
-            className="w-12 h-12 bg-neutral-800 hover:bg-neutral-700 active:bg-yellow-400 active:text-black text-white font-bold text-lg rounded-lg border border-neutral-600 flex items-center justify-center cursor-pointer shadow active:scale-95 transition-transform"
-            aria-label="Izquierda"
+            onPointerDown={() => {
+              keysRef.current.left = true;
+            }}
+            onPointerUp={() => {
+              keysRef.current.left = false;
+            }}
+            onPointerLeave={() => {
+              keysRef.current.left = false;
+            }}
+            className="px-3.5 h-11 bg-[#1C1C1C] hover:bg-[#2A2A2A] active:bg-[#FFCC00] active:text-[#111111] text-[#FFFFFF] font-semibold text-xs border border-[#333333] cursor-pointer"
+            aria-label="Correr a la izquierda"
           >
-            ◀
+            Izq
           </button>
 
           <button
             type="button"
-            onPointerDown={() => { keysRef.current.right = true; }}
-            onPointerUp={() => { keysRef.current.right = false; }}
-            onPointerLeave={() => { keysRef.current.right = false; }}
-            className="w-12 h-12 bg-neutral-800 hover:bg-neutral-700 active:bg-yellow-400 active:text-black text-white font-bold text-lg rounded-lg border border-neutral-600 flex items-center justify-center cursor-pointer shadow active:scale-95 transition-transform"
-            aria-label="Derecha"
+            onPointerDown={() => {
+              keysRef.current.right = true;
+            }}
+            onPointerUp={() => {
+              keysRef.current.right = false;
+            }}
+            onPointerLeave={() => {
+              keysRef.current.right = false;
+            }}
+            className="px-3.5 h-11 bg-[#1C1C1C] hover:bg-[#2A2A2A] active:bg-[#FFCC00] active:text-[#111111] text-[#FFFFFF] font-semibold text-xs border border-[#333333] cursor-pointer"
+            aria-label="Correr a la derecha"
           >
-            ▶
+            Der
           </button>
 
           <button
@@ -3268,23 +3468,21 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
             onPointerDown={startDuck}
             onPointerUp={stopDuck}
             onPointerLeave={stopDuck}
-            className={`px-4 h-12 font-black text-xs uppercase tracking-wider rounded-lg border shadow active:scale-95 cursor-pointer flex items-center gap-1.5 transition-colors ${
+            className={`px-3.5 h-11 font-semibold text-xs border cursor-pointer transition-colors ${
               isDucking
-                ? 'bg-amber-600 border-amber-400 text-white'
-                : 'bg-neutral-800 border-neutral-600 text-neutral-200 hover:bg-neutral-700'
+                ? 'bg-[#FFCC00] border-[#FFCC00] text-[#111111]'
+                : 'bg-[#1C1C1C] border-[#333333] text-[#FFFFFF] hover:bg-[#2A2A2A]'
             }`}
           >
-            <span>⬇️</span>
-            <span>AGANCHARSE</span>
+            Agacharse
           </button>
 
           <button
             type="button"
             onPointerDown={doJump}
-            className="px-6 h-12 bg-yellow-400 hover:bg-yellow-300 text-black font-black uppercase tracking-wider rounded-lg shadow active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-['Barlow_Condensed'] text-base ml-1"
+            className="px-5 h-11 bg-[#FFCC00] hover:bg-[#FFFFFF] text-[#111111] font-bold text-xs cursor-pointer transition-colors"
           >
-            <span>⬆️</span>
-            <span>SALTAR</span>
+            Saltar
           </button>
         </div>
       </div>
