@@ -22,21 +22,21 @@ interface OfficeRunnerProps {
 // User-provided pixel-art character sprites
 const SPRITES = {
   // Walking / Ground
-  walkEast: '/public/assets/aistudio/east_86a25e47.png',
-  walkWest: '/public/assets/aistudio/west_3a338e1b.png',
-  standSouth: '/public/assets/aistudio/south_93c77ec9.png',
+  walkEast: '/assets/aistudio/east_86a25e47.png',
+  walkWest: '/assets/aistudio/west_3a338e1b.png',
+  standSouth: '/assets/aistudio/south_93c77ec9.png',
 
   // Jumping Sprites
-  jumpEast: '/public/assets/aistudio/east_29d610a8.png',
-  jumpWest: '/public/assets/aistudio/west_36883cf7.png',
-  jumpSouth: '/public/assets/aistudio/south_d9b31399.png',
-  jumpDescEast: '/public/assets/aistudio/south-east_4d1bc270.png',
-  jumpDescWest: '/public/assets/aistudio/south-west_d9710c1f.png',
+  jumpEast: '/assets/aistudio/east_29d610a8.png',
+  jumpWest: '/assets/aistudio/west_36883cf7.png',
+  jumpSouth: '/assets/aistudio/south_d9b31399.png',
+  jumpDescEast: '/assets/aistudio/south-east_4d1bc270.png',
+  jumpDescWest: '/assets/aistudio/south-west_d9710c1f.png',
 
   // Ducking Sprites
-  duckEast: '/public/assets/aistudio/east_3f9e7cb8.png',
-  duckWest: '/public/assets/aistudio/west_d48efe78.png',
-  duckSouth: '/public/assets/aistudio/south_b60ff0e3.png',
+  duckEast: '/assets/aistudio/east_3f9e7cb8.png',
+  duckWest: '/assets/aistudio/west_d48efe78.png',
+  duckSouth: '/assets/aistudio/south_b60ff0e3.png',
 };
 
 // The 6 Specific Iconic Objects Requested by User
