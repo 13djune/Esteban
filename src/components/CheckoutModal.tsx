@@ -14,7 +14,7 @@ import {
 import { playVictorySound } from '../utils/audio';
 
 interface CheckoutSectionProps {
-  onOpenModal: (content: { title: string; body: React.ReactNode }) => void;
+  onOpenModal: (content: { title: string; body: React.ReactNode; wide?: boolean }) => void;
 }
 
 const RECEIPT_ITEMS = [
@@ -187,16 +187,33 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
 
     onOpenModal({
       title: '¡Lo conseguiste! Me has pillado',
+      wide: true,
       body: (
-        <div className="space-y-4 text-[#111111]">
-          <p className="text-base leading-relaxed font-medium">
-            Menudos reflejos, ni el último briefing del viernes corría tan rápido. Si pudiera quedarme un rato más en la 2ª planta con vosotros, lo haría sin pensarlo dos veces.
-          </p>
-          <p className="text-sm sm:text-base text-[#52525B] leading-relaxed">
-            Aunque el billete a Nicaragua ya tiene fecha, os llevo conmigo en cada buen recuerdo. Prometo videollamadas, fotos desde allí y pasar a daros un abrazo enorme en cuanto pise de nuevo Madrid.
-          </p>
-          <div className="p-3.5 bg-[#FFCC00] border-2 border-[#111111] font-mono-tabular text-xs font-bold uppercase text-center">
-            Vale desbloqueado: hueco reservado siempre en la 2ª planta
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 sm:gap-6 items-center text-[#111111]">
+          <div className="sm:col-span-5 flex justify-center">
+            <div className="w-full max-w-[230px] sm:max-w-none aspect-[9/16] max-h-[420px] border-2 border-[#111111] bg-[#111111] overflow-hidden shadow-[4px_4px_0px_#FFCC00]">
+              <video
+                src="/assets/aistudio/MicrosoftTeams-video__1__580b8879.mp4"
+                autoPlay
+                loop
+                playsInline
+                controls
+                aria-label="Vídeo sorpresa de Esteban celebrando en el comedor"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="sm:col-span-7 space-y-4">
+            <p className="text-base leading-relaxed font-medium">
+              Menudos reflejos, ni el último briefing del viernes corría tan rápido. Si pudiera quedarme un rato más en la 2ª planta con vosotros, lo haría sin pensarlo dos veces.
+            </p>
+            <p className="text-sm sm:text-base text-[#52525B] leading-relaxed">
+              Aunque el billete a Nicaragua ya tiene fecha, os llevo conmigo en cada buen recuerdo. Prometo videollamadas, fotos desde allí y pasar a daros un abrazo enorme en cuanto pise de nuevo Madrid.
+            </p>
+            <div className="p-3.5 bg-[#FFCC00] border-2 border-[#111111] font-mono-tabular text-xs font-bold uppercase text-center">
+              Vale desbloqueado: hueco reservado siempre en la 2ª planta
+            </div>
           </div>
         </div>
       ),

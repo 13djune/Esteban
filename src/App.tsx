@@ -129,9 +129,11 @@ const getTeamCardBg = (accent: TeamPerson['accent']) => {
 
 export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeModal, setActiveModal] = useState<{ title: string; body: React.ReactNode } | null>(
-    null
-  );
+  const [activeModal, setActiveModal] = useState<{
+    title: string;
+    body: React.ReactNode;
+    wide?: boolean;
+  } | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [redeemedCoupons, setRedeemedCoupons] = useState<string[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -913,7 +915,9 @@ export function App() {
           aria-labelledby="generic-modal-title"
         >
           <div
-            className="bg-white text-[#111111] max-w-lg w-full border-2 border-[#111111] p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+            className={`bg-white text-[#111111] ${
+              activeModal.wide ? 'max-w-2xl' : 'max-w-lg'
+            } w-full border-2 border-[#111111] p-6 sm:p-8 max-h-[90vh] overflow-y-auto`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E4E4E7]">
