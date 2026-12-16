@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   IMAGES,
   PROJECTS_DATA,
@@ -18,6 +20,8 @@ import { Roulette } from './components/Roulette';
 import { Playlist } from './components/Playlist';
 import { CheckoutSection } from './components/CheckoutModal';
 import { playNicaraguaMarimbaTune } from './utils/audio';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const [isTropicalMode, setIsTropicalMode] = useState<boolean>(() => {
@@ -46,12 +50,175 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoClicks, setLogoClicks] = useState(0);
   const [unlockedAchievements, setUnlockedAchievements] = useState<Set<number>>(new Set());
+  const [isContentReady, setIsContentReady] = useState(false);
 
   // Carousel team ref
   const teamRailRef = useRef<HTMLDivElement>(null);
 
   // Parallax ref
   const heroArchRef = useRef<HTMLDivElement>(null);
+
+  // GSAP animation container refs
+  const pageContainerRef = useRef<HTMLDivElement>(null);
+  const toastContainerRef = useRef<HTMLDivElement>(null);
+
+  // Skeleton loading state initialization: prevents cumulative layout shift (CLS)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsContentReady(true);
+    }, 280);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // GSAP: Animate key landing sections and page components without delaying content
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // Immediate, non-blocking hero entrance with clearProps to guarantee all info is visible
+      gsap.from('.gsap-header', {
+        y: -15,
+        duration: 0.35,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      gsap.from('.gsap-hero-title', {
+        y: 20,
+        duration: 0.4,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      gsap.from('.gsap-hero-desc', {
+        y: 15,
+        duration: 0.35,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      gsap.from('.gsap-hero-btn', {
+        scale: 0.94,
+        stagger: 0.04,
+        duration: 0.3,
+        ease: 'back.out(1.5)',
+        clearProps: 'all',
+      });
+
+      gsap.from('.gsap-hero-visual', {
+        scale: 0.95,
+        duration: 0.45,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      // Floating idle loop on edition badge
+      gsap.to('.gsap-float-badge', {
+        y: -6,
+        rotation: -8,
+        duration: 2.2,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
+
+      // Shimmering stars in year strip
+      gsap.to('.gsap-star-shimmer', {
+        scale: 1.3,
+        color: '#ffffff',
+        stagger: 0.25,
+        duration: 1.1,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
+    }, pageContainerRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  // GSAP ScrollTrigger: Subtle fade-in and slide-up across main sections on scroll
+  useEffect(() => {
+    if (!isContentReady) return;
+
+    const ctx = gsap.context(() => {
+      // 1. Cifras Section (Stats cards)
+      gsap.from('#cifras .gsap-stat-card', {
+        scrollTrigger: {
+          trigger: '#cifras',
+          start: 'top 85%',
+          once: true,
+        },
+        y: 22,
+        opacity: 0,
+        stagger: 0.05,
+        duration: 0.45,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      // 2. Hits Section (Project cards)
+      gsap.from('#hits .gsap-project-card', {
+        scrollTrigger: {
+          trigger: '#hits',
+          start: 'top 85%',
+          once: true,
+        },
+        y: 28,
+        opacity: 0,
+        stagger: 0.07,
+        duration: 0.5,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      // 3. Equipo Section (Team cards)
+      gsap.from('#equipo .gsap-team-card', {
+        scrollTrigger: {
+          trigger: '#equipo',
+          start: 'top 85%',
+          once: true,
+        },
+        y: 28,
+        opacity: 0,
+        stagger: 0.06,
+        duration: 0.5,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      // 4. Logros Section (Achievement cards)
+      gsap.from('#logros .gsap-achievement-card', {
+        scrollTrigger: {
+          trigger: '#logros',
+          start: 'top 85%',
+          once: true,
+        },
+        y: 20,
+        opacity: 0,
+        stagger: 0.05,
+        duration: 0.45,
+        ease: 'power2.out',
+        clearProps: 'all',
+      });
+
+      ScrollTrigger.refresh();
+    }, pageContainerRef);
+
+    return () => ctx.revert();
+  }, [isContentReady]);
+
+  // GSAP: Animate new toast notifications with bounce
+  useEffect(() => {
+    if (toasts.length > 0 && toastContainerRef.current) {
+      const lastToast = toastContainerRef.current.lastElementChild;
+      if (lastToast) {
+        gsap.fromTo(
+          lastToast,
+          { x: 80, opacity: 0, scale: 0.85 },
+          { x: 0, opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.6)' }
+        );
+      }
+    }
+  }, [toasts]);
 
   // Trigger toast notification
   const addToast = (text: string) => {
@@ -230,6 +397,7 @@ export default function App() {
 
   return (
     <div
+      ref={pageContainerRef}
       className={`min-h-screen text-[#191919] font-['DM_Sans',sans-serif] selection:bg-yellow-400 selection:text-black transition-colors duration-500 ${
         isTropicalMode ? 'bg-[#f0f9ff]' : 'bg-[#f7f5ef]'
       }`}
@@ -259,7 +427,7 @@ export default function App() {
       />
 
       {/* Clean, Perfectly Aligned Header */}
-      <header className="sticky top-0 z-40 bg-[#f7f5ef]/95 backdrop-blur-md border-b border-[#dcdad1]">
+      <header className="sticky top-0 z-40 bg-[#f7f5ef]/95 backdrop-blur-md border-b border-[#dcdad1] gsap-header">
         <div className="max-w-7xl mx-auto px-6 h-[82px] flex items-center justify-between gap-6">
           
           {/* Brand Logo (Left) */}
@@ -418,7 +586,7 @@ export default function App() {
                   : 'ESTEBAN DAUDÉN / WEB MERCHANDISER / FNAC ESPAÑA'}
               </div>
 
-              <h1 className="font-['Barlow_Condensed'] text-6xl sm:text-7xl md:text-8xl font-black tracking-tight leading-[0.88] text-[#191919] uppercase">
+              <h1 className="font-['Barlow_Condensed'] text-6xl sm:text-7xl md:text-8xl font-black tracking-tight leading-[0.88] text-[#191919] uppercase gsap-hero-title">
                 {isTropicalMode ? '¡HASTA AQUÍ' : 'HASTA AQUÍ'}
                 <br />
                 <span className="relative inline-block z-10">
@@ -433,13 +601,13 @@ export default function App() {
                 </span>
               </h1>
 
-              <p className="text-xl md:text-2xl font-bold text-gray-900 leading-snug max-w-lg">
+              <p className="text-xl md:text-2xl font-bold text-gray-900 leading-snug max-w-lg gsap-hero-desc">
                 {isTropicalMode
                   ? '4 años de campañas, cafecito de Matagalpa y una despedida bien deacachimba.'
                   : '4 años, miles de cambios y una última actualización.'}
               </p>
 
-              <p className="text-sm text-gray-600 leading-relaxed max-w-md">
+              <p className="text-sm text-gray-600 leading-relaxed max-w-md gsap-hero-desc">
                 Después de tantas campañas, landings, promociones y urgencias de última hora, ha llegado el momento de cerrar mi sesión con el mejor equipo del mundo.
               </p>
 
@@ -447,7 +615,7 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
                   href="#cifras"
-                  className="px-6 py-3.5 bg-[#191919] hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-none shadow-md transition-transform active:scale-95 flex items-center gap-2"
+                  className="gsap-hero-btn px-6 py-3.5 bg-[#191919] hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-none shadow-md transition-transform active:scale-95 flex items-center gap-2"
                 >
                   <span>Ver mis 4 años</span>
                   <span>↓</span>
@@ -455,7 +623,7 @@ export default function App() {
 
                 <a
                   href="#mensajes"
-                  className="px-6 py-3.5 bg-white hover:bg-gray-100 text-[#191919] font-bold text-xs uppercase tracking-wider rounded-none border border-gray-400 shadow-sm transition-transform active:scale-95 flex items-center gap-2"
+                  className="gsap-hero-btn px-6 py-3.5 bg-white hover:bg-gray-100 text-[#191919] font-bold text-xs uppercase tracking-wider rounded-none border border-gray-400 shadow-sm transition-transform active:scale-95 flex items-center gap-2"
                 >
                   <span>Dejar comentario</span>
                   <span>✍️</span>
@@ -463,7 +631,7 @@ export default function App() {
 
                 <a
                   href="#runner-game"
-                  className="px-6 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xs uppercase tracking-wider rounded-none shadow-md transition-transform active:scale-95 flex items-center gap-2"
+                  className="gsap-hero-btn px-6 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xs uppercase tracking-wider rounded-none shadow-md transition-transform active:scale-95 flex items-center gap-2"
                 >
                   <span>🏃 Fuga de Oficina</span>
                 </a>
@@ -496,7 +664,7 @@ export default function App() {
               {/* Arch Photo Card */}
               <div
                 ref={heroArchRef}
-                className="w-72 sm:w-80 h-[430px] rounded-t-[140px] rounded-b-xl overflow-hidden shadow-2xl border-2 border-black/10 bg-[#e5e4d9] relative rotate-3 transition-transform duration-300"
+                className="gsap-hero-visual w-72 sm:w-80 h-[430px] rounded-t-[140px] rounded-b-xl overflow-hidden shadow-2xl border-2 border-black/10 bg-[#e5e4d9] relative rotate-3 transition-transform duration-300"
               >
                 <img
                   src={isTropicalMode ? IMAGES.momotombo : IMAGES.hero}
@@ -516,7 +684,7 @@ export default function App() {
               </div>
 
               {/* Circular Badge */}
-              <div className="absolute -top-3 left-4 sm:left-2 w-28 h-28 rounded-full bg-yellow-400 text-black border-2 border-black shadow-lg flex items-center justify-center text-center font-['Barlow_Condensed'] text-xl font-black leading-none -rotate-12 z-20">
+              <div className="gsap-float-badge absolute -top-3 left-4 sm:left-2 w-28 h-28 rounded-full bg-yellow-400 text-black border-2 border-black shadow-lg flex items-center justify-center text-center font-['Barlow_Condensed'] text-xl font-black leading-none -rotate-12 z-20">
                 {isTropicalMode ? 'EDICIÓN<br/>NICA' : 'EDICIÓN<br/>LIMITADA'}
               </div>
 
@@ -541,13 +709,13 @@ export default function App() {
         {/* YEAR STRIP */}
         <div className="w-full bg-yellow-400 text-black font-['Barlow_Condensed'] text-2xl font-black py-4 overflow-x-auto whitespace-nowrap border-y-2 border-black flex items-center justify-around gap-6 px-6">
           <span><small className="text-xs font-sans font-bold">2022</small> APRENDER</span>
-          <span>✳</span>
+          <span className="gsap-star-shimmer inline-block">✳</span>
           <span><small className="text-xs font-sans font-bold">2023</small> CONSTRUIR</span>
-          <span>✳</span>
+          <span className="gsap-star-shimmer inline-block">✳</span>
           <span><small className="text-xs font-sans font-bold">2024</small> REINVENTAR</span>
-          <span>✳</span>
+          <span className="gsap-star-shimmer inline-block">✳</span>
           <span><small className="text-xs font-sans font-bold">2025</small> RESOLVER</span>
-          <span>✳</span>
+          <span className="gsap-star-shimmer inline-block">✳</span>
           <span><small className="text-xs font-sans font-bold">2026</small> {isTropicalMode ? 'DAR GRACIAS Y TOMAR PINOLILLO' : 'DAR LAS GRACIAS'}</span>
         </div>
 
@@ -575,7 +743,7 @@ export default function App() {
                 { val: '63', label: 'urgencias de última hora' },
                 { val: '∞', label: 'aprendizajes que me llevo' },
               ].map((s, idx) => (
-                <div key={idx} className="bg-white p-5 rounded-none border border-gray-200 shadow-sm">
+                <div key={idx} className="bg-white p-5 rounded-none border border-gray-200 shadow-sm gsap-stat-card hover:shadow-md transition-shadow">
                   <div className="font-['Barlow_Condensed'] text-5xl md:text-6xl font-black text-[#191919] leading-none mb-2">
                     {s.val}
                   </div>
@@ -605,38 +773,57 @@ export default function App() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {PROJECTS_DATA.map((proj, idx) => (
-                <article
-                  key={idx}
-                  onClick={() => openProjectModal(proj)}
-                  className="group relative rounded-xl overflow-hidden cursor-pointer shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-end min-h-[340px] p-6 text-white"
-                  style={{ backgroundColor: proj.color }}
-                >
-                  <img
-                    src={proj.image}
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
-
-                  <div className="relative z-10 space-y-2">
-                    <span className="bg-yellow-400 text-black text-[10px] font-black uppercase px-2.5 py-0.5 rounded tracking-wider inline-block">
-                      {proj.label}
-                    </span>
-                    <h3 className="font-['Barlow_Condensed'] text-3xl font-black leading-tight text-white group-hover:text-yellow-300 transition-colors">
-                      {isTropicalMode && proj.tropicalTitle ? proj.tropicalTitle : proj.title}
-                    </h3>
-                    <p className="text-xs text-gray-200 line-clamp-2">
-                      {isTropicalMode && proj.tropicalStory ? proj.tropicalStory : proj.short}
-                    </p>
-                    <span className="text-xs font-bold text-yellow-300 inline-flex items-center gap-1 pt-1">
-                      Ver historia ➔
-                    </span>
+            {!isContentReady ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div
+                    key={i}
+                    className="relative rounded-xl overflow-hidden min-h-[340px] p-6 bg-neutral-200 border border-neutral-300 animate-pulse flex flex-col justify-end space-y-3"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="h-4 w-28 bg-neutral-300 rounded" />
+                      <div className="h-8 w-4/5 bg-neutral-300 rounded" />
+                      <div className="h-3.5 w-full bg-neutral-300 rounded" />
+                      <div className="h-3.5 w-2/3 bg-neutral-300 rounded" />
+                      <div className="h-4 w-24 bg-neutral-300 rounded pt-1" />
+                    </div>
                   </div>
-                </article>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {PROJECTS_DATA.map((proj, idx) => (
+                  <article
+                    key={idx}
+                    onClick={() => openProjectModal(proj)}
+                    className="gsap-project-card group relative rounded-xl overflow-hidden cursor-pointer shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-end min-h-[340px] p-6 text-white"
+                    style={{ backgroundColor: proj.color }}
+                  >
+                    <img
+                      src={proj.image}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
+
+                    <div className="relative z-10 space-y-2">
+                      <span className="bg-yellow-400 text-black text-[10px] font-black uppercase px-2.5 py-0.5 rounded tracking-wider inline-block">
+                        {proj.label}
+                      </span>
+                      <h3 className="font-['Barlow_Condensed'] text-3xl font-black leading-tight text-white group-hover:text-yellow-300 transition-colors">
+                        {isTropicalMode && proj.tropicalTitle ? proj.tropicalTitle : proj.title}
+                      </h3>
+                      <p className="text-xs text-gray-200 line-clamp-2">
+                        {isTropicalMode && proj.tropicalStory ? proj.tropicalStory : proj.short}
+                      </p>
+                      <span className="text-xs font-bold text-yellow-300 inline-flex items-center gap-1 pt-1">
+                        Ver historia ➔
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -657,40 +844,66 @@ export default function App() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-5">
-            {TEAM_DATA.map((person, idx) => (
-              <div
-                key={idx}
-                onClick={() => openPersonModal(person)}
-                className="bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer flex flex-col justify-between"
-              >
-                <div className="h-56 relative overflow-hidden bg-gray-200">
-                  <img
-                    src={person.image}
-                    alt={person.name}
-                    className="w-full h-full object-cover filter grayscale contrast-110 hover:grayscale-0 transition-all duration-300"
-                  />
-                  <span className="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-sm text-black text-[9px] font-black uppercase px-2 py-0.5 rounded shadow">
-                    {isTropicalMode && person.tropicalTag ? person.tropicalTag : person.tag}
-                  </span>
-                </div>
-                <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
-                  <div>
-                    <div className="text-[11px] text-amber-500 font-bold mb-1">★★★★★ 5,0</div>
-                    <h3 className="font-bold text-sm text-gray-900 leading-snug">
-                      {isTropicalMode && person.tropicalTitle ? person.tropicalTitle : person.title}
-                    </h3>
-                    <p className="text-[11px] text-gray-500 line-clamp-2 mt-1">
-                      {person.description}
-                    </p>
+          {!isContentReady ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-5">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm flex flex-col justify-between animate-pulse"
+                >
+                  <div className="h-56 bg-neutral-200 relative">
+                    <div className="absolute top-2.5 left-2.5 h-4 w-16 bg-neutral-300 rounded shadow" />
                   </div>
-                  <span className="text-[11px] font-bold text-gray-900 block pt-2 border-t border-gray-100">
-                    {person.name}
-                  </span>
+                  <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2">
+                      <div className="h-3 w-16 bg-neutral-200 rounded" />
+                      <div className="h-4 w-4/5 bg-neutral-300 rounded" />
+                      <div className="h-3 w-full bg-neutral-200 rounded" />
+                      <div className="h-3 w-3/4 bg-neutral-200 rounded" />
+                    </div>
+                    <div className="pt-2 border-t border-gray-100">
+                      <div className="h-3.5 w-24 bg-neutral-300 rounded" />
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-5">
+              {TEAM_DATA.map((person, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => openPersonModal(person)}
+                  className="gsap-team-card bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="h-56 relative overflow-hidden bg-gray-200">
+                    <img
+                      src={person.image}
+                      alt={person.name}
+                      className="w-full h-full object-cover filter grayscale contrast-110 hover:grayscale-0 transition-all duration-300"
+                    />
+                    <span className="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-sm text-black text-[9px] font-black uppercase px-2 py-0.5 rounded shadow">
+                      {isTropicalMode && person.tropicalTag ? person.tropicalTag : person.tag}
+                    </span>
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
+                    <div>
+                      <div className="text-[11px] text-amber-500 font-bold mb-1">★★★★★ 5,0</div>
+                      <h3 className="font-bold text-sm text-gray-900 leading-snug">
+                        {isTropicalMode && person.tropicalTitle ? person.tropicalTitle : person.title}
+                      </h3>
+                      <p className="text-[11px] text-gray-500 line-clamp-2 mt-1">
+                        {person.description}
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-bold text-gray-900 block pt-2 border-t border-gray-100">
+                      {person.name}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* LOGROS DESBLOQUEADOS */}
@@ -710,37 +923,56 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {ACHIEVEMENTS_DATA.map((ach, idx) => {
-                const isUnlocked = unlockedAchievements.has(idx);
-                return (
+            {!isContentReady ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
                   <div
-                    key={idx}
-                    onClick={() => handleUnlockAchievement(idx)}
-                    className={`p-6 rounded-xl border transition-all cursor-pointer flex items-start gap-4 ${
-                      isUnlocked
-                        ? 'bg-yellow-400/10 border-yellow-400 text-white shadow-md'
-                        : 'bg-white/5 border-white/10 hover:border-white/30 text-gray-300'
-                    }`}
+                    key={i}
+                    className="p-6 rounded-xl border border-white/10 bg-white/5 flex items-start gap-4 animate-pulse"
                   >
-                    <div className="w-12 h-12 rounded-lg bg-yellow-400 text-black flex items-center justify-center text-2xl flex-shrink-0 shadow">
-                      {idx === 0 ? '🔥' : idx === 1 ? '⚡' : idx === 2 ? '📊' : idx === 3 ? '🪄' : idx === 4 ? '🗂️' : '☀️'}
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-yellow-400 font-bold block">
-                        {ach.category} {isUnlocked && '· ¡DESBLOQUEADO!'}
-                      </span>
-                      <h3 className="font-bold text-base text-white">
-                        {isTropicalMode && ach.tropicalTitle ? ach.tropicalTitle : ach.title}
-                      </h3>
-                      <p className="text-xs text-gray-400 leading-relaxed">
-                        {ach.description}
-                      </p>
+                    <div className="w-12 h-12 rounded-lg bg-white/10 flex-shrink-0" />
+                    <div className="space-y-2 flex-1">
+                      <div className="h-3 w-24 bg-white/10 rounded" />
+                      <div className="h-4 w-40 bg-white/20 rounded" />
+                      <div className="h-3 w-full bg-white/10 rounded" />
+                      <div className="h-3 w-4/5 bg-white/10 rounded" />
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {ACHIEVEMENTS_DATA.map((ach, idx) => {
+                  const isUnlocked = unlockedAchievements.has(idx);
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => handleUnlockAchievement(idx)}
+                      className={`gsap-achievement-card p-6 rounded-xl border transition-all cursor-pointer flex items-start gap-4 ${
+                        isUnlocked
+                          ? 'bg-yellow-400/10 border-yellow-400 text-white shadow-md'
+                          : 'bg-white/5 border-white/10 hover:border-white/30 text-gray-300'
+                      }`}
+                    >
+                      <div className="w-12 h-12 rounded-lg bg-yellow-400 text-black flex items-center justify-center text-2xl flex-shrink-0 shadow">
+                        {idx === 0 ? '🔥' : idx === 1 ? '⚡' : idx === 2 ? '📊' : idx === 3 ? '🪄' : idx === 4 ? '🗂️' : '☀️'}
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-yellow-400 font-bold block">
+                          {ach.category} {isUnlocked && '· ¡DESBLOQUEADO!'}
+                        </span>
+                        <h3 className="font-bold text-base text-white">
+                          {isTropicalMode && ach.tropicalTitle ? ach.tropicalTitle : ach.title}
+                        </h3>
+                        <p className="text-xs text-gray-400 leading-relaxed">
+                          {ach.description}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
 
@@ -836,11 +1068,11 @@ export default function App() {
             </div>
 
             <h2 className="font-['Barlow_Condensed'] text-5xl md:text-6xl font-black uppercase tracking-tight text-white leading-none">
-              {isTropicalMode ? '¡HACIA LA LIBERTAD TROPICAL!' : 'LA GRAN ESCAPADA: HORA 17:00'}
+              {isTropicalMode ? '¡HACIA LA LIBERTAD TROPICAL!' : 'LA GRAN ESCAPADA: HORA 16:45'}
             </h2>
 
             <p className="text-sm text-gray-300 max-w-xl mx-auto leading-relaxed">
-              Controla libremente a Esteban con las flechas o botones en pantalla. Explora la oficina, salta entre escritorios y estanterías, reúne los 5 recuerdos de tus 5 compañeros y cruza la puerta de salida a las 17:00 PM.
+              Controla libremente a Esteban desde las 07:45 AM. Atraviesa el despacho de Yago, salta por el comedor, reúne los objetos de Ana, Susana, Laura, María, Belén y Henry, y cruza la puerta de salida a las 16:45 PM.
             </p>
           </div>
 
@@ -987,7 +1219,7 @@ export default function App() {
       )}
 
       {/* FLOATING TOAST NOTIFICATIONS */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md pointer-events-none">
+      <div ref={toastContainerRef} className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}

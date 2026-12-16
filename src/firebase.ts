@@ -80,10 +80,13 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-// Estructura de datos simple requerida: solo texto y fecha/hora de publicación
+// Estructura de datos para comentarios personalizados
 export interface CommentData {
   id?: string;
   text: string;
+  author?: string;
+  emoji?: string;
+  color?: string;
   createdAt: string;
 }
 
@@ -105,6 +108,9 @@ export function subscribeToComments(
         list.push({
           id: d.id,
           text: data.text || '',
+          author: data.author || undefined,
+          emoji: data.emoji || undefined,
+          color: data.color || undefined,
           createdAt: data.createdAt || new Date().toISOString(),
         });
       });
@@ -119,12 +125,25 @@ export function subscribeToComments(
   );
 }
 
-// Guardar nuevo comentario sin requerir autenticación
-export async function addComment(text: string): Promise<string> {
-  const payload = {
+// Guardar nuevo comentario personalizado sin requerir autenticación
+export async function addComment(
+  text: string,
+  options?: { author?: string; emoji?: string; color?: string }
+): Promise<string> {
+  const payload: Record<string, string> = {
     text: text.trim().slice(0, 1000),
     createdAt: new Date().toISOString(),
   };
+
+  if (options?.author && options.author.trim()) {
+    payload.author = options.author.trim().slice(0, 60);
+  }
+  if (options?.emoji && options.emoji.trim()) {
+    payload.emoji = options.emoji.trim().slice(0, 16);
+  }
+  if (options?.color && options.color.trim()) {
+    payload.color = options.color.trim().slice(0, 32);
+  }
 
   try {
     const docRef = await addDoc(collection(db, COMMENTS_COLLECTION), payload);
@@ -133,3 +152,4 @@ export async function addComment(text: string): Promise<string> {
     handleFirestoreError(error, OperationType.CREATE, COMMENTS_COLLECTION);
   }
 }
+

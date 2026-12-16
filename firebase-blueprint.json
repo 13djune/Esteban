@@ -2,7 +2,7 @@
   "entities": {
     "Comment": {
       "title": "Comment",
-      "description": "Comentario sencillo con texto y fecha de publicación",
+      "description": "Comentario personalizado con texto, autor, emoji, color y fecha de publicación",
       "type": "object",
       "properties": {
         "text": {
@@ -10,6 +10,21 @@
           "description": "El texto del comentario",
           "minLength": 1,
           "maxLength": 1000
+        },
+        "author": {
+          "type": "string",
+          "description": "Nombre o apodo del autor del comentario",
+          "maxLength": 60
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Emoji o avatar seleccionado",
+          "maxLength": 16
+        },
+        "color": {
+          "type": "string",
+          "description": "Color de fondo de la tarjeta de comentario",
+          "maxLength": 32
         },
         "createdAt": {
           "type": "string",
@@ -25,7 +40,7 @@
       "schema": {
         "$ref": "#/entities/Comment"
       },
-      "description": "Colección de comentarios públicos en orden cronológico inverso sin requerir autenticación"
+      "description": "Colección de comentarios públicos personalizados en orden cronológico inverso"
     }
   }
 }

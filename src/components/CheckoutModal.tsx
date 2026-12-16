@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import confetti from 'canvas-confetti';
+import { gsap } from 'gsap';
+import { playVictorySound, playDuckSound } from '../utils/audio';
 
 interface CheckoutSectionProps {
   isTropicalMode: boolean;
@@ -7,32 +9,114 @@ interface CheckoutSectionProps {
   onOpenModal: (content: { title: string; body: React.ReactNode }) => void;
 }
 
+const EVASIVE_QUOTES = [
+  '¡Uy, casi me pillas! 💨',
+  '¡Más rápido que un cambio de banner a las 18:59! 🏃‍♂️',
+  '¡Ni Microsoft Teams me retiene a las 16:45! ⏰',
+  '¡Por los pelos! Pero sigo corriendo... ⚡',
+  '¡Que soy un Web Merchandiser escurridizo! 🪄',
+  '¡Demasiado lento con el ratón! 🖱️',
+  '¡A las 16:45 salgo pitando! 🏃💨',
+  '¡Caaasi! ¡Un intento más! 🎯',
+];
+
 export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
   isTropicalMode,
   onToast,
   onOpenModal,
 }) => {
-  const [escapeOffset, setEscapeOffset] = useState({ x: 0, y: 0 });
-  const [escapeCount, setEscapeCount] = useState(0);
+  const [quoteIndex, setQuoteIndex] = useState<number | null>(null);
+  const [caughtSuccessfully, setCaughtSuccessfully] = useState(false);
+  const lastDodgeTimeRef = useRef(0);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const quoteBubbleRef = useRef<HTMLSpanElement | null>(null);
+  const currentPosRef = useRef({ x: 0, y: 0 });
 
-  const handleRunaway = () => {
-    const randomX = (Math.random() - 0.5) * 160;
-    const randomY = (Math.random() - 0.5) * 60;
-    setEscapeOffset({ x: randomX, y: randomY });
-    const count = escapeCount + 1;
-    setEscapeCount(count);
+  // Evasive Dodge Logic: GSAP-driven agile dodge with arcade spring
+  const handleProximityDodge = (e: React.MouseEvent | React.TouchEvent) => {
+    if (caughtSuccessfully) return;
 
-    if (count === 3) {
-      onToast('No es un bug, ¡es que las despedidas se resisten! También puedes hacer clic si logras atraparlo.');
+    const now = Date.now();
+    // Allow a small 280ms window where a super-fast click can land (tricky but not impossible!)
+    if (now - lastDodgeTimeRef.current < 280) {
+      return;
+    }
+    lastDodgeTimeRef.current = now;
+
+    playDuckSound();
+
+    // Random quote
+    setQuoteIndex((prev) => ((prev ?? 0) + 1) % EVASIVE_QUOTES.length);
+
+    // Wide, erratic evasive leap away from current position
+    const arenaX = 220;
+    const arenaY = 55;
+
+    let newX = (Math.random() * 2 - 1) * arenaX;
+    let newY = (Math.random() * 2 - 1) * arenaY;
+
+    if (Math.abs(newX - currentPosRef.current.x) < 80) {
+      newX = newX > 0 ? -arenaX * 0.8 : arenaX * 0.8;
+    }
+
+    currentPosRef.current = { x: newX, y: newY };
+
+    if (buttonRef.current) {
+      gsap.to(buttonRef.current, {
+        x: newX,
+        y: newY,
+        rotation: (Math.random() - 0.5) * 22,
+        duration: 0.24,
+        ease: 'back.out(2)',
+      });
+    }
+
+    if (quoteBubbleRef.current) {
+      gsap.fromTo(
+        quoteBubbleRef.current,
+        { scale: 0.7, opacity: 0, y: 10 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.28, ease: 'back.out(2)' }
+      );
     }
   };
 
-  const handleRunawayClick = () => {
-    onToast('Me quedaría por vosotros. Pero el siguiente capítulo también promete. ¡La cerveza sigue pendiente!');
+  const handleCatchClick = () => {
+    setCaughtSuccessfully(true);
+    playVictorySound();
     confetti({
-      particleCount: 50,
-      spread: 60,
-      origin: { y: 0.8 },
+      particleCount: 110,
+      spread: 90,
+      origin: { y: 0.6 },
+      colors: ['#ffd500', '#ef4444', '#10b981', '#3b82f6', '#ffffff'],
+    });
+
+    onOpenModal({
+      title: '¡HAS ATRAPADO A ESTEBAN!',
+      body: (
+        <div className="text-center space-y-4 py-3">
+          <div className="w-16 h-16 mx-auto rounded-full bg-yellow-400 text-3xl flex items-center justify-center shadow-lg animate-bounce">
+            🤝
+          </div>
+
+          <div className="text-xs font-mono font-bold tracking-widest text-amber-800 uppercase">
+            RETO DEL EQUIPO SUPERADO: ESTEBAN NO SE VA SIN SU DESPEDIDA
+          </div>
+
+          <h3 className="font-['Barlow_Condensed'] text-3xl md:text-4xl font-black text-gray-900 leading-tight">
+            «¡VALE, ME RINDO! ME QUEDARÍA MIL AÑOS CON VOSOTROS...»
+          </h3>
+
+          <p className="text-sm md:text-base text-gray-700 leading-relaxed max-w-md mx-auto">
+            {isTropicalMode
+              ? 'Maje, me habéis tocado el corazón. Pero la próxima ronda de cafecito de Matagalpa o cervezas bien frías la pago yo con todo el cariño de estos 4 años.'
+              : 'Habéis conseguido lo imposible: frenar a un Web Merchandiser antes de salir. No hay catálogo ni campaña que iguale a las personas de este equipo. ¡La próxima ronda corre de mi cuenta!'}
+          </p>
+
+          <div className="p-3.5 bg-yellow-50 rounded-xl border border-yellow-300 text-xs text-yellow-900 font-bold">
+            ❤️ Cuatro años inolvidables con los mejores compañeros de Fnac.
+          </div>
+        </div>
+      ),
     });
   };
 
@@ -106,7 +190,6 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
 
         {/* Paper Receipt Card */}
         <div className="w-full max-w-xs bg-white text-[#191919] mx-auto mt-10 mb-8 p-6 rounded-lg shadow-xl -rotate-2 relative border border-black/10">
-          {/* Sawtooth bottom effect */}
           <div className="text-center font-['Barlow_Condensed'] text-2xl font-black tracking-tight leading-tight">
             RESUMEN DEL CARRITO
           </div>
@@ -162,32 +245,68 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
           </p>
         </div>
 
-        {/* Runaway button zone */}
-        <div className="h-20 flex items-center justify-center mt-4">
-          <button
-            type="button"
-            onMouseEnter={handleRunaway}
-            onTouchStart={handleRunaway}
-            onClick={handleRunawayClick}
-            style={{
-              transform: `translate(${escapeOffset.x}px, ${escapeOffset.y}px)`,
-              transition: 'transform 0.18s cubic-bezier(0.2, 0.75, 0.2, 1)',
-            }}
-            className="text-xs font-bold underline underline-offset-4 opacity-75 hover:opacity-100 flex items-center gap-1.5 cursor-pointer select-none"
-            title="Intenta atraparme"
-          >
-            <span>No te vayas</span>
-            <span>🤍</span>
-          </button>
+        {/* PROMINENT & HILARIOUS "NO TE VAYAS" RUNAWAY BUTTON (SIN CONTADOR, MÁS DIFÍCIL) */}
+        <div className="mt-12 pt-6 border-t border-black/15">
+          <div className="inline-block relative w-full max-w-lg">
+            <span className="text-xs font-black uppercase tracking-wider block mb-2 opacity-80">
+              🕹️ RETO HUMORÍSTICO: ¿ERES CAPAZ DE RETENER A ESTEBAN?
+            </span>
+
+            {/* Runaway Interactive Arena */}
+            <div
+              className="h-32 flex items-center justify-center relative overflow-visible"
+              onMouseMove={(e) => {
+                if (!buttonRef.current || caughtSuccessfully) return;
+                const rect = buttonRef.current.getBoundingClientRect();
+                const dist = Math.hypot(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+                if (dist < 90) {
+                  handleProximityDodge(e);
+                }
+              }}
+            >
+              <button
+                ref={buttonRef}
+                type="button"
+                onMouseEnter={handleProximityDodge}
+                onTouchStart={handleProximityDodge}
+                onClick={handleCatchClick}
+                className={`px-7 py-3.5 rounded-full font-black text-sm uppercase tracking-wider flex items-center gap-2 shadow-2xl cursor-pointer select-none transition-all ${
+                  caughtSuccessfully
+                    ? 'bg-emerald-600 text-white scale-110 ring-4 ring-white animate-bounce'
+                    : 'bg-[#191919] text-white hover:bg-neutral-800 border-2 border-white/70 active:scale-95'
+                }`}
+                title="Intenta hacer clic si puedes"
+              >
+                <span>{caughtSuccessfully ? '🎉' : '🏃‍♂️💨'}</span>
+                <span>
+                  {caughtSuccessfully ? '¡ATRAPADO! ❤️' : '¡NO TE VAYAS, QUÉDATE! 🥺'}
+                </span>
+              </button>
+            </div>
+
+            {/* Reactive Speech Bubble (Funny quotes, no numerical counter) */}
+            <div className="min-h-[26px] mt-1 flex items-center justify-center">
+              {quoteIndex !== null && !caughtSuccessfully && (
+                <span
+                  ref={quoteBubbleRef}
+                  className="inline-block bg-white/95 text-black px-4 py-1 rounded-full shadow-md border border-black/10 text-xs font-bold"
+                >
+                  {EVASIVE_QUOTES[quoteIndex]}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Back to top */}
-        <a
-          href="#inicio"
-          className="text-[10px] uppercase font-bold tracking-widest opacity-60 hover:opacity-100 inline-flex items-center gap-1"
-        >
-          Volver al principio ↑
-        </a>
+        <div className="mt-8">
+          <a
+            href="#inicio"
+            className="text-[10px] uppercase font-bold tracking-widest opacity-60 hover:opacity-100 inline-flex items-center gap-1"
+          >
+            Volver al principio ↑
+          </a>
+        </div>
       </div>
     </section>
   );
