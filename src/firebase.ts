@@ -1,6 +1,7 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import {
+  initializeFirestore,
   getFirestore,
   collection,
   addDoc,
@@ -11,12 +12,26 @@ import {
   limit,
   getDocFromServer,
   Unsubscribe,
+  Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-// Inicialización de Firebase App y Firestore con ID de base de datos
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Inicialización de Firebase App y Firestore con long-polling forzado para evitar cortes de WebChannel en proxies o redes corporativas
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+function createFirestoreInstance(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalForceLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
 export const auth = getAuth(app);
 
 export enum OperationType {
@@ -97,14 +112,14 @@ export interface CommentData {
 
 const DEDICATIONS_COLLECTION = 'dedications';
 
-// Suscripción en tiempo real en orden cronológico inverso con límite de cuota
+// Suscripción en tiempo real en orden cronológico (primero las más antiguas) con límite de cuota
 export function subscribeToComments(
   onData: (comments: CommentData[]) => void,
   onError?: (error: Error) => void
 ): Unsubscribe {
   const q = query(
     collection(db, DEDICATIONS_COLLECTION),
-    orderBy('createdAt', 'desc'),
+    orderBy('createdAt', 'asc'),
     limit(100)
   );
 
@@ -140,7 +155,7 @@ export async function addComment(
   options: { author: string; emoji?: string; color?: string }
 ): Promise<string> {
   const cleanAuthor = options.author.trim().slice(0, 60);
-  const cleanText = text.trim().slice(0, 420);
+  const cleanText = text.trim().slice(0, 600);
 
   if (!cleanAuthor || !cleanText) {
     throw new Error('Author and text are required.');

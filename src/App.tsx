@@ -1,10 +1,21 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Compass, Layers, Disc3, Zap, Plane, Volume2, VolumeX } from 'lucide-react';
+import {
+  Compass,
+  Layers,
+  Disc3,
+  Zap,
+  Plane,
+  Volume2,
+  VolumeX,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import {
   IMAGES,
   PROJECTS_DATA,
   TEAM_DATA,
   COUPONS_DATA,
+  MEMORIES_DATA,
   ProjectItem,
   TeamPerson,
 } from './data/mockData';
@@ -24,9 +35,13 @@ const NAV_LINKS = [
   { href: '#balance', label: 'El balance' },
   { href: '#hits', label: 'Greatest Hits' },
   { href: '#equipo', label: 'El equipo' },
+  { href: '#album', label: 'Álbum' },
   { href: '#minijuego', label: 'Fuga de oficina' },
   { href: '#quiz', label: 'El quiz' },
 ];
+
+const NILO_START_SEC = 3.9;
+const NILO_END_SEC = 9.2;
 
 const MARQUEE_PHRASES = [
   '2022 APRENDER',
@@ -135,6 +150,7 @@ export function App() {
     wide?: boolean;
   } | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [selectedMemoryIndex, setSelectedMemoryIndex] = useState<number | null>(null);
   const [redeemedCoupons, setRedeemedCoupons] = useState<string[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [niloMuted, setNiloMuted] = useState(true);
@@ -145,10 +161,36 @@ export function App() {
       const next = !prev;
       if (niloVideoRef.current) {
         niloVideoRef.current.muted = next;
+        if (
+          niloVideoRef.current.currentTime < NILO_START_SEC ||
+          niloVideoRef.current.currentTime >= NILO_END_SEC
+        ) {
+          niloVideoRef.current.currentTime = NILO_START_SEC;
+        }
         niloVideoRef.current.play().catch(() => {});
       }
       return next;
     });
+  };
+
+  const handleNiloLoadedMetadata = () => {
+    const video = niloVideoRef.current;
+    if (!video) return;
+    if (video.currentTime < NILO_START_SEC) {
+      video.currentTime = NILO_START_SEC;
+    }
+    video.play().catch(() => {});
+  };
+
+  const handleNiloTimeUpdate = () => {
+    const video = niloVideoRef.current;
+    if (!video) return;
+    if (video.currentTime < NILO_START_SEC - 0.1 || video.currentTime >= NILO_END_SEC) {
+      video.currentTime = NILO_START_SEC;
+      if (video.paused) {
+        video.play().catch(() => {});
+      }
+    }
   };
 
   const addToast = useCallback((message: string) => {
@@ -163,17 +205,38 @@ export function App() {
     testConnection().catch(() => {});
   }, []);
 
+  const showPrevMemory = useCallback(() => {
+    setSelectedMemoryIndex((prev) =>
+      prev === null ? null : (prev - 1 + MEMORIES_DATA.length) % MEMORIES_DATA.length
+    );
+  }, []);
+
+  const showNextMemory = useCallback(() => {
+    setSelectedMemoryIndex((prev) =>
+      prev === null ? null : (prev + 1) % MEMORIES_DATA.length
+    );
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setActiveModal(null);
         setSelectedProjectId(null);
+        setSelectedMemoryIndex(null);
         setMobileMenuOpen(false);
+      } else if (selectedMemoryIndex !== null && MEMORIES_DATA.length > 1) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          showPrevMemory();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          showNextMemory();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [selectedMemoryIndex, showPrevMemory, showNextMemory]);
 
   const handleRedeemCoupon = (id: string, code: string, note: string) => {
     if (!redeemedCoupons.includes(id)) {
@@ -186,6 +249,8 @@ export function App() {
   };
 
   const selectedProject = PROJECTS_DATA.find((p) => p.id === selectedProjectId) || null;
+  const selectedMemory =
+    selectedMemoryIndex !== null ? MEMORIES_DATA[selectedMemoryIndex] ?? null : null;
 
   return (
     <div className="min-h-screen bg-white text-[#111111] selection:bg-[#FFCC00] selection:text-[#111111]">
@@ -527,6 +592,8 @@ export function App() {
                           <img
                             src={resolvedImage}
                             alt={project.imageAlt}
+                            loading="lazy"
+                            decoding="async"
                             className={`w-full h-full transition-transform duration-500 group-hover:scale-[1.03] ${
                               isContainBottom
                                 ? 'object-contain object-center'
@@ -593,6 +660,8 @@ export function App() {
                         <img
                           src={person.image}
                           alt={`Retrato de ${person.name}`}
+                          loading="lazy"
+                          decoding="async"
                           className="w-[94%] h-[94%] object-contain object-bottom"
                           referrerPolicy="no-referrer"
                         />
@@ -632,6 +701,8 @@ export function App() {
                     <img
                       src={IMAGES.manifesto}
                       alt="Esteban Daudén en su mesa de la oficina"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover object-[50%_35%]"
                       referrerPolicy="no-referrer"
                     />
@@ -662,11 +733,14 @@ export function App() {
                   <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-full border-2 border-[#111111] bg-[#111111] overflow-hidden relative">
                     <video
                       ref={niloVideoRef}
-                      src="/assets/aistudio/MicrosoftTeams-video_7aa3384b.mp4"
+                      src={`/assets/aistudio/MicrosoftTeams-video_7aa3384b.mp4#t=${NILO_START_SEC}`}
                       autoPlay
-                      loop
                       muted={niloMuted}
                       playsInline
+                      preload="metadata"
+                      onLoadedMetadata={handleNiloLoadedMetadata}
+                      onTimeUpdate={handleNiloTimeUpdate}
+                      onEnded={handleNiloTimeUpdate}
                       aria-label="Vídeo de Nilo, el gato naranja de Esteban y asistente de teletrabajo"
                       className="w-full h-full object-cover object-center scale-[1.21]"
                     />
@@ -716,6 +790,42 @@ export function App() {
                   </a>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 7B. ÁLBUM DE RECUERDOS (SOLO FOTOS EN CUADRADOS PEQUEÑOS CON GALERÍA AMPLIABLE) */}
+        <section id="album" className="bg-[#F4F4F5] py-20 md:py-24 border-t border-[#E4E4E7]">
+          <div className="max-w-[1240px] mx-auto px-5 sm:px-8">
+            <div className="max-w-2xl mb-10">
+              <h2 className="font-display text-5xl sm:text-6xl uppercase leading-[0.92] text-[#111111]">
+                Álbum de recuerdos.
+              </h2>
+              <p className="text-base sm:text-lg text-[#52525B] mt-3 leading-relaxed">
+                Pulsa cualquier foto para ampliarla y pasar por toda la galería.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4">
+              {MEMORIES_DATA.map((photo, idx) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => setSelectedMemoryIndex(idx)}
+                  aria-label={`Ampliar foto: ${photo.alt}`}
+                  className="group aspect-square w-full overflow-hidden border-2 border-[#111111] bg-[#111111] shadow-[3px_3px_0px_#111111] hover:-translate-y-0.5 transition-transform duration-200 cursor-pointer focus-visible:outline-2"
+                >
+                  <img
+                    src={photo.thumb || photo.src}
+                    alt={photo.alt}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    style={{ objectPosition: photo.objectPosition || '50% 50%' }}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                  />
+                </button>
+              ))}
             </div>
           </div>
         </section>
@@ -902,6 +1012,68 @@ export function App() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Lightbox de galería de Álbum de recuerdos */}
+      {selectedMemory && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 sm:p-8"
+          onClick={() => setSelectedMemoryIndex(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Galería del álbum de recuerdos"
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedMemoryIndex(null);
+            }}
+            className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 bg-white text-[#111111] border-2 border-[#111111] px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[#FFCC00] transition-colors cursor-pointer"
+          >
+            Cerrar
+          </button>
+
+          {MEMORIES_DATA.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                showPrevMemory();
+              }}
+              aria-label="Foto anterior"
+              className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 bg-white text-[#111111] border-2 border-[#111111] hover:bg-[#FFCC00] flex items-center justify-center transition-colors cursor-pointer shadow-md"
+            >
+              <ChevronLeft className="w-6 h-6" aria-hidden="true" />
+            </button>
+          )}
+
+          <div
+            className="max-w-4xl max-h-[85vh] flex items-center justify-center px-12 sm:px-16"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={selectedMemory.src}
+              alt={selectedMemory.alt}
+              className="max-w-full max-h-[85vh] object-contain border-2 border-white bg-[#111111] shadow-2xl"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+
+          {MEMORIES_DATA.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                showNextMemory();
+              }}
+              aria-label="Foto siguiente"
+              className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 bg-white text-[#111111] border-2 border-[#111111] hover:bg-[#FFCC00] flex items-center justify-center transition-colors cursor-pointer shadow-md"
+            >
+              <ChevronRight className="w-6 h-6" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
 

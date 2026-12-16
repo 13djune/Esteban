@@ -15,7 +15,7 @@
           "type": "string",
           "description": "Mensaje de despedida",
           "minLength": 1,
-          "maxLength": 420
+          "maxLength": 600
         },
         "emoji": {
           "type": "string",
@@ -42,7 +42,7 @@
       "schema": {
         "$ref": "#/entities/Dedication"
       },
-      "description": "Colección permanente de dedicatorias de despedida en orden cronológico inverso (solo creación y lectura, sin edición ni borrado)"
+      "description": "Colección permanente de dedicatorias de despedida en orden cronológico (solo creación y lectura, sin edición ni borrado)"
     }
   }
 }

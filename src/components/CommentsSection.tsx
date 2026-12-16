@@ -127,7 +127,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
 
     setIsSubmitting(true);
     try {
-      await addComment(trimmedText.slice(0, 420), {
+      await addComment(trimmedText.slice(0, 600), {
         author: trimmedAuthor.slice(0, 60),
         emoji,
         color,
@@ -291,7 +291,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
                   rows={5}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  maxLength={420}
+                  maxLength={600}
                   placeholder="Escribe un recuerdo, un deseo para esta nueva etapa o esa anécdota que no se olvida..."
                   className="w-full bg-white border-2 border-[#111111]/25 focus:border-[#111111] p-4 text-sm sm:text-base text-[#111111] outline-none resize-none"
                 />
@@ -308,7 +308,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
 
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <span className="font-mono-tabular text-xs text-[#52525B]">
-                  {text.length}/420 caracteres
+                  {text.length}/600 caracteres
                 </span>
                 <button
                   type="submit"

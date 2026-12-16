@@ -54,13 +54,12 @@ const STAMP_LABELS = [
   'Destino Nicaragua',
 ];
 
+const MAX_DODGES = 2;
+
 const DODGE_LABELS = [
   'No te vayas, quédate',
   'Casi me pillas',
-  '¡Que sale el vuelo!',
-  '¡Ni con Teams me alcanzas!',
-  'Rumbo a Nicaragua',
-  'Demasiado lento',
+  '¡Vale, me has pillado!',
 ];
 
 const ReceiptEdge: React.FC<{ flip?: boolean }> = ({ flip = false }) => (
@@ -125,16 +124,17 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
   };
 
   const dodgeStayButton = () => {
+    if (dodgeCount >= MAX_DODGES) return;
     const prev = posRef.current;
-    // Generate a lively new offset at least 90px away within safe bounds
+    // Playful short hop so it feels fun but easy to catch after 2 dodges
     let nextX = 0;
     let nextY = 0;
     for (let tries = 0; tries < 8; tries++) {
-      nextX = Math.round((Math.random() - 0.5) * 300);
-      nextY = Math.round((Math.random() - 0.5) * 140);
-      if (Math.hypot(nextX - prev.x, nextY - prev.y) > 95) break;
+      nextX = Math.round((Math.random() - 0.5) * 180);
+      nextY = Math.round((Math.random() - 0.5) * 76);
+      if (Math.hypot(nextX - prev.x, nextY - prev.y) > 55) break;
     }
-    const nextRot = Math.round((Math.random() - 0.5) * 14);
+    const nextRot = Math.round((Math.random() - 0.5) * 8);
     posRef.current = { x: nextX, y: nextY };
     setDodgeCount((c) => c + 1);
 
@@ -143,8 +143,8 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
         x: nextX,
         y: nextY,
         rotate: nextRot,
-        duration: 0.32,
-        ease: 'back.out(1.7)',
+        duration: 0.36,
+        ease: 'back.out(1.5)',
       });
     }
   };
@@ -462,7 +462,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
                 type="button"
                 onMouseEnter={dodgeStayButton}
                 onPointerDown={(e) => {
-                  if (dodgeCount < 7) {
+                  if (e.pointerType !== 'mouse' && dodgeCount < 1) {
                     e.preventDefault();
                     dodgeStayButton();
                   }
