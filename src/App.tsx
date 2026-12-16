@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Compass, Layers, Disc3, Zap, Plane } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Compass, Layers, Disc3, Zap, Plane, Volume2, VolumeX } from 'lucide-react';
 import {
   IMAGES,
   PROJECTS_DATA,
@@ -135,6 +135,19 @@ export function App() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [redeemedCoupons, setRedeemedCoupons] = useState<string[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [niloMuted, setNiloMuted] = useState(true);
+  const niloVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const toggleNiloSound = () => {
+    setNiloMuted((prev) => {
+      const next = !prev;
+      if (niloVideoRef.current) {
+        niloVideoRef.current.muted = next;
+        niloVideoRef.current.play().catch(() => {});
+      }
+      return next;
+    });
+  };
 
   const addToast = useCallback((message: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -640,6 +653,50 @@ export function App() {
                   <p className="text-[#52525B]">
                     Lo que mejor me llevo no cabe en ninguna carpeta compartida: es la tranquilidad de saber que en este equipo siempre había alguien dispuesto a echarte un cable, compartir un café o soltar una broma justo cuando más hacía falta.
                   </p>
+                </div>
+
+                {/* Compact card for Nilo — remote-work assistant with center-cropped circular video */}
+                <div className="mt-7 max-w-md border-2 border-[#111111] bg-[#F4F4F5] p-3.5 sm:p-4 flex items-center gap-4 shadow-[4px_4px_0px_#111111]">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-full border-2 border-[#111111] bg-[#111111] overflow-hidden relative">
+                    <video
+                      ref={niloVideoRef}
+                      src="/assets/aistudio/MicrosoftTeams-video_7aa3384b.mp4"
+                      autoPlay
+                      loop
+                      muted={niloMuted}
+                      playsInline
+                      aria-label="Vídeo de Nilo, el gato naranja de Esteban y asistente de teletrabajo"
+                      className="w-full h-full object-cover object-center scale-[1.21]"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-block bg-[#FFCC00] text-[#111111] font-mono-tabular text-[10px] font-bold uppercase tracking-wider px-2 py-0.5">
+                      Asistente de teletrabajo
+                    </span>
+                    <h3 className="font-display text-3xl sm:text-4xl uppercase text-[#111111] leading-[0.92] mt-1.5">
+                      Nilo
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#52525B] leading-snug mt-1">
+                      Supervisor felino de reuniones, guardián del teclado y alma de la oficina en casa.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={toggleNiloSound}
+                      className="mt-2.5 inline-flex items-center gap-1.5 border border-[#111111] bg-white hover:bg-[#111111] hover:text-[#FFCC00] text-[#111111] px-2.5 py-1 font-mono-tabular text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      {niloMuted ? (
+                        <>
+                          <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                          Activar sonido
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          Silenciar
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3.5 mt-8">

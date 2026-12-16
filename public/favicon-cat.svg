@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64" shape-rendering="crispEdges">
+  <!-- Crisp 16x16 pixel-art orange tabby cat face -->
+  <!-- Outline (#111111) -->
+  <rect x="2" y="1" width="2" height="1" fill="#111111" />
+  <rect x="12" y="1" width="2" height="1" fill="#111111" />
+  <rect x="1" y="2" width="1" height="5" fill="#111111" />
+  <rect x="4" y="2" width="1" height="1" fill="#111111" />
+  <rect x="11" y="2" width="1" height="1" fill="#111111" />
+  <rect x="14" y="2" width="1" height="5" fill="#111111" />
+  <rect x="5" y="3" width="6" height="1" fill="#111111" />
+  <rect x="0" y="7" width="1" height="4" fill="#111111" />
+  <rect x="15" y="7" width="1" height="4" fill="#111111" />
+  <rect x="1" y="11" width="1" height="1" fill="#111111" />
+  <rect x="14" y="11" width="1" height="1" fill="#111111" />
+  <rect x="2" y="12" width="1" height="1" fill="#111111" />
+  <rect x="13" y="12" width="1" height="1" fill="#111111" />
+  <rect x="3" y="13" width="2" height="1" fill="#111111" />
+  <rect x="11" y="13" width="2" height="1" fill="#111111" />
+  <rect x="5" y="14" width="6" height="1" fill="#111111" />
+
+  <!-- Base Ginger Fur (#F59E0B) -->
+  <rect x="2" y="2" width="2" height="2" fill="#F59E0B" />
+  <rect x="12" y="2" width="2" height="2" fill="#F59E0B" />
+  <rect x="4" y="3" width="1" height="1" fill="#F59E0B" />
+  <rect x="11" y="3" width="1" height="1" fill="#F59E0B" />
+  <rect x="2" y="4" width="12" height="3" fill="#F59E0B" />
+  <rect x="1" y="7" width="14" height="4" fill="#F59E0B" />
+  <rect x="2" y="11" width="12" height="1" fill="#F59E0B" />
+  <rect x="3" y="12" width="10" height="1" fill="#F59E0B" />
+  <rect x="5" y="13" width="6" height="1" fill="#F59E0B" />
+
+  <!-- Pink Inner Ears (#FDA4AF) -->
+  <rect x="3" y="3" width="1" height="2" fill="#FDA4AF" />
+  <rect x="12" y="3" width="1" height="2" fill="#FDA4AF" />
+
+  <!-- Deep Orange Tabby Stripes (#C2410C) -->
+  <rect x="6" y="4" width="1" height="1" fill="#C2410C" />
+  <rect x="9" y="4" width="1" height="1" fill="#C2410C" />
+  <rect x="7" y="5" width="2" height="1" fill="#C2410C" />
+  <rect x="1" y="8" width="1" height="1" fill="#C2410C" />
+  <rect x="14" y="8" width="1" height="1" fill="#C2410C" />
+  <rect x="1" y="10" width="1" height="1" fill="#C2410C" />
+  <rect x="14" y="10" width="1" height="1" fill="#C2410C" />
+
+  <!-- Cream Muzzle & Chin (#FEF3C7) -->
+  <rect x="5" y="10" width="6" height="2" fill="#FEF3C7" />
+  <rect x="6" y="12" width="4" height="1" fill="#FEF3C7" />
+
+  <!-- Big Expressive Eyes (White catchlight + Green-hazel iris + Black pupil) -->
+  <rect x="4" y="7" width="1" height="1" fill="#FFFFFF" />
+  <rect x="5" y="7" width="1" height="2" fill="#111111" />
+  <rect x="4" y="8" width="1" height="1" fill="#84CC16" />
+
+  <rect x="10" y="7" width="1" height="1" fill="#FFFFFF" />
+  <rect x="11" y="7" width="1" height="2" fill="#111111" />
+  <rect x="10" y="8" width="1" height="1" fill="#84CC16" />
+
+  <!-- Pink Nose (#FB7185) & Cute Cat Mouth (#9A3412) -->
+  <rect x="7" y="9" width="2" height="1" fill="#FB7185" />
+  <rect x="7" y="10" width="2" height="1" fill="#9A3412" />
+</svg>
