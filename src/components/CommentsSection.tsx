@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { AlertTriangle, Lock } from 'lucide-react';
 import { subscribeToComments, addComment, CommentData } from '../firebase';
 
 interface CommentsSectionProps {
@@ -46,49 +47,6 @@ const FALLBACK_PASTELS = [
 
 const TILT_CLASSES = ['-rotate-1', 'rotate-1', '-rotate-[0.6deg]', 'rotate-[0.8deg]'];
 
-const INITIAL_NOTES: CommentData[] = [
-  {
-    id: 'seed-1',
-    author: 'Ana',
-    text: 'Gracias por salvar tantas campañas conmigo y por mantener siempre la sonrisa incluso cuando sonaban tres teléfonos a la vez.',
-    emoji: '💛',
-    color: '#FEF08A',
-    createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-  },
-  {
-    id: 'seed-2',
-    author: 'Susana',
-    text: 'Se va el mejor compañero de revisiones de última hora. Te deseo todo lo mejor en esta etapa nueva y prometo seguir vigilando las comas.',
-    emoji: '🙌',
-    color: '#E9D5FF',
-    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-  },
-  {
-    id: 'seed-3',
-    author: 'Laura',
-    text: 'La oficina no va a sonar igual sin tus comentarios a media tarde. Nos vemos muy pronto para celebrar con música de fondo.',
-    emoji: '🎉',
-    color: '#FED7AA',
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-  },
-  {
-    id: 'seed-4',
-    author: 'María',
-    text: 'Esos cafés de diez minutos arreglaban cualquier lunes. Muchísima suerte en todo lo que viene, que te lo mereces de sobra.',
-    emoji: '☕',
-    color: '#BBF7D0',
-    createdAt: new Date(Date.now() - 43200000).toISOString(),
-  },
-  {
-    id: 'seed-5',
-    author: 'Belén',
-    text: 'Cuatro años pasan volando al lado de gente tan buena. Ya sabes que esta mesa siempre tendrá un sitio guardado para ti.',
-    emoji: '🍻',
-    color: '#BAE6FD',
-    createdAt: new Date(Date.now() - 21600000).toISOString(),
-  },
-];
-
 function resolvePastelColor(color: string | undefined, index: number): string {
   if (!color) return FALLBACK_PASTELS[index % FALLBACK_PASTELS.length];
   const normalized = color.toUpperCase();
@@ -111,6 +69,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
   const [emoji, setEmoji] = useState('💛');
   const [color, setColor] = useState('#FEF08A');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   useEffect(() => {
     const unsubscribe = subscribeToComments(
@@ -125,15 +84,36 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
     return () => unsubscribe();
   }, []);
 
-  const displayedComments = comments.length > 0 ? comments : isLoaded ? INITIAL_NOTES : INITIAL_NOTES;
+  useEffect(() => {
+    if (!showConfirmModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        setShowConfirmModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showConfirmModal, isSubmitting]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedAuthor = author.trim();
     const trimmedText = text.trim();
 
     if (!trimmedAuthor || !trimmedText) {
       onToast('Escribe tu nombre y tu mensaje antes de publicar.');
+      return;
+    }
+
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirmPublish = async () => {
+    const trimmedAuthor = author.trim();
+    const trimmedText = text.trim();
+
+    if (!trimmedAuthor || !trimmedText) {
+      setShowConfirmModal(false);
       return;
     }
 
@@ -146,7 +126,8 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
       });
       setAuthor('');
       setText('');
-      onToast('Tu nota ya está pegada en el muro de despedida.');
+      setShowConfirmModal(false);
+      onToast('Tu dedicatoria ya está guardada en el muro de despedida.');
     } catch {
       onToast('No se pudo guardar ahora mismo. Inténtalo otra vez.');
     } finally {
@@ -155,9 +136,10 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
   };
 
   const handleExportCsv = () => {
+    if (comments.length === 0) return;
     const rows = [
       ['Autor', 'Emoji', 'Mensaje', 'Fecha'],
-      ...displayedComments.map((c) => [
+      ...comments.map((c) => [
         `"${(c.author || '').replace(/"/g, '""')}"`,
         `"${c.emoji || ''}"`,
         `"${(c.text || '').replace(/"/g, '""')}"`,
@@ -194,21 +176,23 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
               Deja tu mensaje.
             </h2>
             <p className="text-base sm:text-lg text-[#52525B] mt-3 leading-relaxed">
-              Pega tu nota en el tablón de despedida. Todas las dedicatorias quedan guardadas para leerlas con calma cuando toque nostalgia.
+              Pega tu nota en el tablón de despedida. Todas las dedicatorias se guardan en la base de datos para que Esteban las lea siempre que quiera desde Nicaragua.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="border-2 border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer self-start md:self-end whitespace-nowrap shrink-0"
-          >
-            Descargar dedicatorias
-          </button>
+          {comments.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="border-2 border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer self-start md:self-end whitespace-nowrap shrink-0"
+            >
+              Descargar dedicatorias
+            </button>
+          )}
         </div>
 
         {/* Signing form */}
         <form
-          onSubmit={handleSubmit}
+          onSubmit={handleRequestSubmit}
           className="mt-10 bg-[#F4F4F5] border border-[#E4E4E7] p-6 sm:p-8"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -297,6 +281,15 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
                 />
               </div>
 
+              {/* Permanent publish notice */}
+              <div className="flex items-start gap-2.5 bg-white border-2 border-[#111111] px-4 py-3 text-xs sm:text-sm text-[#111111]">
+                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#111111]" aria-hidden="true" />
+                <p className="leading-snug">
+                  <strong>Aviso antes de enviar:</strong> una vez publicada, tu dedicatoria quedará guardada para siempre y{' '}
+                  <strong>no se podrá editar ni eliminar</strong>.
+                </p>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <span className="font-mono-tabular text-xs text-[#52525B]">
                   {text.length}/420 caracteres
@@ -313,53 +306,146 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
           </div>
         </form>
 
-        {/* Pastel Sticky Notes Mosaic */}
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-          {displayedComments.map((note, idx) => {
-            const bgHex = resolvePastelColor(note.color, idx);
-            const tiltClass = TILT_CLASSES[idx % TILT_CLASSES.length];
+        {/* Dedications Mosaic or Clean Empty State */}
+        {!isLoaded ? (
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-44 bg-[#F4F4F5] border border-[#E4E4E7]"
+                aria-hidden="true"
+              />
+            ))}
+          </div>
+        ) : comments.length === 0 ? (
+          <div className="mt-12 bg-[#F4F4F5] border-2 border-dashed border-[#111111]/30 p-10 sm:p-14 text-center">
+            <p className="font-display text-3xl sm:text-4xl uppercase text-[#111111]">
+              El muro está esperando la primera nota.
+            </p>
+            <p className="text-sm sm:text-base text-[#52525B] mt-2 max-w-md mx-auto">
+              Escribe arriba tu dedicatoria para estrenar el tablón de despedida de Esteban.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+            {comments.map((note, idx) => {
+              const bgHex = resolvePastelColor(note.color, idx);
+              const tiltClass = TILT_CLASSES[idx % TILT_CLASSES.length];
 
-            return (
-              <article
-                key={note.id || `${note.author}-${idx}`}
-                className={`relative p-6 pt-8 text-[#111111] transition-transform hover:rotate-0 ${tiltClass}`}
-                style={{
-                  backgroundColor: bgHex,
-                  boxShadow: '0 8px 20px rgba(17, 17, 17, 0.08)',
-                }}
-              >
-                {/* Translucent masking tape accent on top */}
-                <div
-                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 bg-white/65 border border-[#111111]/10"
-                  aria-hidden="true"
-                />
+              return (
+                <article
+                  key={note.id || `${note.author}-${idx}`}
+                  className={`relative p-6 pt-8 text-[#111111] transition-transform hover:rotate-0 ${tiltClass}`}
+                  style={{
+                    backgroundColor: bgHex,
+                    boxShadow: '0 8px 20px rgba(17, 17, 17, 0.08)',
+                  }}
+                >
+                  <div
+                    className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 bg-white/65 border border-[#111111]/10"
+                    aria-hidden="true"
+                  />
 
-                <div className="flex items-center justify-between gap-3 mb-4">
-                  <span className="text-2xl leading-none" aria-hidden="true">
-                    {note.emoji || '💛'}
-                  </span>
-                  <span className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#111111]/65">
-                    {formatDate(note.createdAt)}
-                  </span>
-                </div>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <span className="text-2xl leading-none" aria-hidden="true">
+                      {note.emoji || '💛'}
+                    </span>
+                    <span className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#111111]/65">
+                      {formatDate(note.createdAt)}
+                    </span>
+                  </div>
 
-                <p className="text-sm sm:text-base text-[#111111] leading-relaxed whitespace-pre-line">
-                  {note.text}
-                </p>
-
-                <div className="mt-6 pt-3 border-t border-[#111111]/15 flex items-center justify-between">
-                  <p className="font-display text-xl uppercase tracking-wide text-[#111111]">
-                    {note.author}
+                  <p className="text-sm sm:text-base text-[#111111] leading-relaxed whitespace-pre-line">
+                    {note.text}
                   </p>
-                  <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#111111]/60">
-                    Equipo Fnac
-                  </span>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+
+                  <div className="mt-6 pt-3 border-t border-[#111111]/15 flex items-center justify-between">
+                    <p className="font-display text-xl uppercase tracking-wide text-[#111111]">
+                      {note.author}
+                    </p>
+                    <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#111111]/60">
+                      Equipo Fnac
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {/* Pre-publish confirmation modal warning that dedications cannot be deleted */}
+      {showConfirmModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 sm:p-6"
+          onClick={() => !isSubmitting && setShowConfirmModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-dedication-title"
+        >
+          <div
+            className="bg-white text-[#111111] max-w-lg w-full border-2 border-[#111111] p-6 sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3 pb-4 border-b border-[#E4E4E7]">
+              <div className="w-10 h-10 bg-[#FFCC00] border-2 border-[#111111] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-[#111111]" aria-hidden="true" />
+              </div>
+              <div>
+                <h3
+                  id="confirm-dedication-title"
+                  className="font-display text-3xl uppercase text-[#111111] leading-none"
+                >
+                  ¿Publicar dedicatoria?
+                </h3>
+                <p className="text-sm text-[#52525B] mt-1.5 leading-snug">
+                  Una vez enviada quedará guardada en el muro y <strong>no se podrá eliminar ni editar</strong>. Revisa tu nota antes de confirmar:
+                </p>
+              </div>
+            </div>
+
+            {/* Live preview of the post-it */}
+            <div
+              className="mt-5 p-5 border border-[#111111]/15 text-[#111111]"
+              style={{ backgroundColor: color }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-2xl leading-none" aria-hidden="true">
+                  {emoji}
+                </span>
+                <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#111111]/65">
+                  Vista previa
+                </span>
+              </div>
+              <p className="text-sm sm:text-base leading-relaxed whitespace-pre-line break-words">
+                {text.trim()}
+              </p>
+              <p className="font-display text-xl uppercase mt-4 pt-2 border-t border-[#111111]/15">
+                {author.trim()}
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setShowConfirmModal(false)}
+                className="border-2 border-[#111111] bg-white text-[#111111] hover:bg-[#F4F4F5] px-5 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
+              >
+                Revisar antes
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleConfirmPublish}
+                className="bg-[#111111] text-white hover:bg-[#FFCC00] hover:text-[#111111] border-2 border-[#111111] px-6 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting ? 'Guardando...' : 'Sí, publicar definitivamente'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

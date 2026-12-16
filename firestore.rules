@@ -14,22 +14,27 @@ service cloud.firestore {
       return request.resource.data;
     }
 
-    function isValidComment(data) {
-      return data.keys().hasAll(['text', 'createdAt'])
-        && data.keys().hasOnly(['text', 'createdAt', 'author', 'emoji', 'color', 'id'])
+    function isValidDedication(data) {
+      return data.keys().hasAll(['author', 'text', 'createdAt'])
+        && data.keys().hasOnly(['author', 'text', 'emoji', 'color', 'createdAt'])
+        && data.author is string
+        && data.author.size() >= 1
+        && data.author.size() <= 60
         && data.text is string
         && data.text.size() >= 1
-        && data.text.size() <= 1000
+        && data.text.size() <= 420
         && data.createdAt is string
-        && (!('author' in data) || (data.author is string && data.author.size() <= 60))
+        && data.createdAt.size() >= 10
+        && data.createdAt.size() <= 40
         && (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 16))
-        && (!('color' in data) || (data.color is string && data.color.size() <= 32))
-        && (!('id' in data) || (data.id is string && data.id.size() <= 128));
+        && (!('color' in data) || (data.color is string && data.color.size() <= 32));
     }
 
-    match /comments/{commentId} {
-      allow read: if true;
-      allow create: if isValidId(commentId) && isValidComment(incoming());
+    // Muro permanente de dedicatorias: lectura pública, creación validada, sin edición ni borrado
+    match /dedications/{dedicationId} {
+      allow list: if true;
+      allow get: if isValidId(dedicationId);
+      allow create: if isValidId(dedicationId) && isValidDedication(incoming());
       allow update, delete: if false;
     }
   }

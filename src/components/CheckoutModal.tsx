@@ -4,7 +4,6 @@ import { gsap } from 'gsap';
 import {
   ShoppingBag,
   Users,
-  Clock,
   Plane,
   Heart,
   Check,
@@ -29,16 +28,9 @@ const RECEIPT_ITEMS = [
   {
     id: 'equipo',
     qty: '06',
-    label: 'Compañeros de la 2ª planta',
+    label: 'Compañeros de la web',
     price: 'ORO PURO',
     icon: Users,
-  },
-  {
-    id: 'cierres',
-    qty: '99+',
-    label: 'Versiones v9 salvadas a las 18:59',
-    price: 'INVITADO',
-    icon: Clock,
   },
   {
     id: 'maleta',

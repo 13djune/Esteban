@@ -1,46 +1,48 @@
 {
   "entities": {
-    "Comment": {
-      "title": "Comment",
-      "description": "Comentario personalizado con texto, autor, emoji, color y fecha de publicación",
+    "Dedication": {
+      "title": "Dedication",
+      "description": "Dedicatoria permanente del equipo para Esteban con autor, texto, emoji, color del post-it y fecha de publicación",
       "type": "object",
       "properties": {
-        "text": {
-          "type": "string",
-          "description": "El texto del comentario",
-          "minLength": 1,
-          "maxLength": 1000
-        },
         "author": {
           "type": "string",
-          "description": "Nombre o apodo del autor del comentario",
+          "description": "Nombre del autor de la dedicatoria",
+          "minLength": 1,
           "maxLength": 60
+        },
+        "text": {
+          "type": "string",
+          "description": "Mensaje de despedida",
+          "minLength": 1,
+          "maxLength": 420
         },
         "emoji": {
           "type": "string",
-          "description": "Emoji o avatar seleccionado",
+          "description": "Emoji seleccionado para el post-it",
           "maxLength": 16
         },
         "color": {
           "type": "string",
-          "description": "Color de fondo de la tarjeta de comentario",
+          "description": "Color hexadecimal del post-it",
           "maxLength": 32
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Fecha y hora de publicación en formato ISO"
+          "description": "Fecha y hora de publicación en formato ISO",
+          "maxLength": 40
         }
       },
-      "required": ["text", "createdAt"]
+      "required": ["author", "text", "createdAt"]
     }
   },
   "firestore": {
-    "/comments/{commentId}": {
+    "/dedications/{dedicationId}": {
       "schema": {
-        "$ref": "#/entities/Comment"
+        "$ref": "#/entities/Dedication"
       },
-      "description": "Colección de comentarios públicos personalizados en orden cronológico inverso"
+      "description": "Colección permanente de dedicatorias de despedida en orden cronológico inverso (solo creación y lectura, sin edición ni borrado)"
     }
   }
 }

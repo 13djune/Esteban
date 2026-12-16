@@ -1,7 +1,6 @@
 // Editorial imagery, pixel-art game backgrounds, and curated content for Esteban Daudén's farewell site
 
 import heroImg from '../assets/images/hero_esteban_editorial_1797408487542.jpg';
-import manifestoImg from '../assets/images/manifesto_desk_editorial_1797408487348.jpg';
 import friendsImg from '../assets/images/hit_friendship_editorial_1797408487547.jpg';
 import racingImg from '../assets/images/hit_f1_bricks_editorial_1797408486961.jpg';
 import catImg from '../assets/images/hit_cat_editorial_1797408489780.jpg';
@@ -15,7 +14,7 @@ import pixelGarageExitImg from '../assets/images/pixel_garage_exit_1797409678492
 export const IMAGES = {
   hero: '/assets/aistudio/Esteban-MUSICA_9e448e4c.png',
   heroEditorial: heroImg,
-  manifesto: manifestoImg,
+  manifesto: '/assets/aistudio/image_c9e195cc.png',
   friends: friendsImg,
   racing: racingImg,
   cat: catImg,
@@ -343,11 +342,11 @@ export const QUIZ_DATA: QuizQuestion[] = [
     question: '¿A qué hora exacta arranca la famosa fuga hacia el garaje?',
     answers: [
       'A las 14:00, en cuanto huele a comida',
-      'A las 18:45 en punto, antes del último aviso de Teams',
+      'A las 16:45 en punto, antes del último aviso de Teams',
       'A las 21:00, cuando se apagan las luces solas',
     ],
     correct: 1,
-    feedback: 'A las 18:45 en punto, esquivando charcos, impresoras rebeldes y mensajes de última hora.',
+    feedback: 'A las 16:45 en punto, esquivando charcos, impresoras rebeldes y mensajes de última hora.',
   },
   {
     question: '¿Cuál es el nombre más típico que ha tenido un archivo antes de publicar?',

@@ -8,6 +8,7 @@ import {
   onSnapshot,
   query,
   orderBy,
+  limit,
   getDocFromServer,
   Unsubscribe,
 } from 'firebase/firestore';
@@ -44,7 +45,11 @@ export interface FirestoreErrorInfo {
   };
 }
 
-export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -80,24 +85,28 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-// Estructura de datos para comentarios personalizados
+// Estructura de datos para dedicatorias permanentes en Firestore
 export interface CommentData {
   id?: string;
   text: string;
-  author?: string;
+  author: string;
   emoji?: string;
   color?: string;
   createdAt: string;
 }
 
-const COMMENTS_COLLECTION = 'comments';
+const DEDICATIONS_COLLECTION = 'dedications';
 
-// Suscripción en tiempo real en orden cronológico inverso (el más reciente primero)
+// Suscripción en tiempo real en orden cronológico inverso con límite de cuota
 export function subscribeToComments(
   onData: (comments: CommentData[]) => void,
   onError?: (error: Error) => void
 ): Unsubscribe {
-  const q = query(collection(db, COMMENTS_COLLECTION), orderBy('createdAt', 'desc'));
+  const q = query(
+    collection(db, DEDICATIONS_COLLECTION),
+    orderBy('createdAt', 'desc'),
+    limit(100)
+  );
 
   return onSnapshot(
     q,
@@ -107,11 +116,11 @@ export function subscribeToComments(
         const data = d.data();
         list.push({
           id: d.id,
-          text: data.text || '',
-          author: data.author || undefined,
-          emoji: data.emoji || undefined,
-          color: data.color || undefined,
-          createdAt: data.createdAt || new Date().toISOString(),
+          text: typeof data.text === 'string' ? data.text : '',
+          author: typeof data.author === 'string' ? data.author : 'Equipo',
+          emoji: typeof data.emoji === 'string' ? data.emoji : undefined,
+          color: typeof data.color === 'string' ? data.color : undefined,
+          createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
         });
       });
       onData(list);
@@ -120,36 +129,40 @@ export function subscribeToComments(
       if (typeof onError === 'function') {
         onError(error instanceof Error ? error : new Error(String(error)));
       }
-      handleFirestoreError(error, OperationType.GET, COMMENTS_COLLECTION);
+      handleFirestoreError(error, OperationType.LIST, DEDICATIONS_COLLECTION);
     }
   );
 }
 
-// Guardar nuevo comentario personalizado sin requerir autenticación
+// Guardar nueva dedicatoria permanente (sin edición ni borrado posterior)
 export async function addComment(
   text: string,
-  options?: { author?: string; emoji?: string; color?: string }
+  options: { author: string; emoji?: string; color?: string }
 ): Promise<string> {
+  const cleanAuthor = options.author.trim().slice(0, 60);
+  const cleanText = text.trim().slice(0, 420);
+
+  if (!cleanAuthor || !cleanText) {
+    throw new Error('Author and text are required.');
+  }
+
   const payload: Record<string, string> = {
-    text: text.trim().slice(0, 1000),
+    author: cleanAuthor,
+    text: cleanText,
     createdAt: new Date().toISOString(),
   };
 
-  if (options?.author && options.author.trim()) {
-    payload.author = options.author.trim().slice(0, 60);
-  }
-  if (options?.emoji && options.emoji.trim()) {
+  if (options.emoji && options.emoji.trim()) {
     payload.emoji = options.emoji.trim().slice(0, 16);
   }
-  if (options?.color && options.color.trim()) {
+  if (options.color && options.color.trim()) {
     payload.color = options.color.trim().slice(0, 32);
   }
 
   try {
-    const docRef = await addDoc(collection(db, COMMENTS_COLLECTION), payload);
+    const docRef = await addDoc(collection(db, DEDICATIONS_COLLECTION), payload);
     return docRef.id;
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, COMMENTS_COLLECTION);
+    handleFirestoreError(error, OperationType.CREATE, DEDICATIONS_COLLECTION);
   }
 }
-

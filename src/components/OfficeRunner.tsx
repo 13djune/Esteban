@@ -308,7 +308,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { x: 4600, y: FLOOR_Y, w: 1420, h: 82, type: 'dining_table', zone: 'Comedor / Office (14:00)', label: 'Suelo Comedor' },
       // Gap at 6020 - 6160 (Service corridor)
 
-      // Sector 5: Ascensor y Garaje Subterráneo 18:45 (x: 6160 - 7600)
+      // Sector 5: Ascensor y Garaje Subterráneo 16:45 (x: 6160 - 7600)
       { x: 6160, y: FLOOR_Y, w: 1440, h: 82, type: 'elevator', zone: 'Ascensor y Garaje (-1)', label: 'Garaje Subterráneo' },
 
       // ============================================
@@ -376,7 +376,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { x: 5960, y: FLOOR_Y - 105, w: 90, h: 14, type: 'moving_plat', minY: FLOOR_Y - 170, maxY: FLOOR_Y - 70, vy: 1.7, label: 'Bandeja Elevadora' },
 
       // ============================================
-      // SECTOR 5 PLATFORMS: SALIDA 18:45 (6160 - 7600)
+      // SECTOR 5 PLATFORMS: SALIDA 16:45 (6160 - 7600)
       // Turnstiles, access gates, grand sprint to the door!
       // ============================================
       { x: 6220, y: FLOOR_Y - 80, w: 120, h: 16, type: 'stairs', label: 'Acceso al Lobby' },
@@ -385,7 +385,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { x: 6660, y: FLOOR_Y - 200, w: 140, h: 14, type: 'pipe_duct', label: 'Viga de Iluminación del Hall' },
       { x: 6860, y: FLOOR_Y - 100, w: 130, h: 16, type: 'cabinet', label: 'Mostrador de Seguridad' },
       { x: 7040, y: FLOOR_Y - 150, w: 120, h: 14, type: 'shelf', label: 'Pasarela de Salida' },
-      { x: 7220, y: FLOOR_Y - 90, w: 160, h: 20, type: 'elevator', label: 'Puerta Principal 18:45' },
+      { x: 7220, y: FLOOR_Y - 90, w: 160, h: 20, type: 'elevator', label: 'Puerta Principal 16:45' },
     ];
 
     // ============================================
@@ -422,7 +422,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       // Exit Sector Bonus
       { id: 12, x: 6730, y: FLOOR_Y - 235, type: 'tag', collected: false, label: 'Fichaje de Oro' },
       { id: 18, x: 6420, y: FLOOR_Y - 190, type: 'coffee', collected: false, label: 'Café para el Viaje' },
-      { id: 13, x: 7100, y: FLOOR_Y - 180, type: 'coffee', collected: false, label: 'Café de la Victoria 18:45' },
+      { id: 13, x: 7100, y: FLOOR_Y - 180, type: 'coffee', collected: false, label: 'Café de la Victoria 16:45' },
     ];
 
     // ============================================
@@ -477,9 +477,9 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       { id: 18, x: 5560, y: 44, w: 56, h: 16, type: 'falling_lamp', initialY: 44, fallState: 'idle', label: 'Luz de cocina descolgada' },
       { id: 19, x: 5880, y: FLOOR_Y - 44, w: 46, h: 44, type: 'urgent_briefs', label: 'Fichas de cocina atrasadas' },
 
-      // --- Sector 5: Salida 18:45 ---
-      // 18:43 frantic Teams ping
-      { id: 20, x: 6310, y: FLOOR_Y - 86, w: 56, h: 28, type: 'teams', minX: 6240, maxX: 6450, vx: 3.0, duckable: true, label: 'Teams a las 18:43' },
+      // --- Sector 5: Salida 16:45 ---
+      // 16:43 frantic Teams ping
+      { id: 20, x: 6310, y: FLOOR_Y - 86, w: 56, h: 28, type: 'teams', minX: 6240, maxX: 6450, vx: 3.0, duckable: true, label: 'Teams a las 16:43' },
       // Polished lobby floor wax (giant slip right before the door!)
       { id: 21, x: 6480, y: FLOOR_Y - 14, w: 64, h: 14, type: 'water_puddle', label: 'Cera resbaladiza del hall' },
       { id: 22, x: 6770, y: FLOOR_Y - 38, w: 44, h: 38, type: 'urgent_briefs', label: 'Ficha de cierre de última hora' },
@@ -731,7 +731,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
     if (s.health <= 0) {
       s.isGameOver = true;
       setIsGameOver(true);
-      setCrashQuote(quote || 'Te quedaste sin energía antes de las 18:45. Vuelve a intentarlo.');
+      setCrashQuote(quote || 'Te quedaste sin energía antes de las 16:45. Vuelve a intentarlo.');
     }
   };
 
@@ -1333,7 +1333,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
           s.popups.push({
             x: 1650,
             y: FLOOR_Y - 140,
-            text: 'Yago: «¡A por las 18:45! 👍»',
+            text: 'Yago: «¡A por las 16:45! 👍»',
             color: '#fbbf24',
             alpha: 1,
           });
@@ -1344,9 +1344,9 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
         s.cameraX += (targetCamX - s.cameraX) * 0.1;
         s.cameraX = Math.max(0, Math.min(LEVEL_WIDTH - VIEW_WIDTH, s.cameraX));
 
-        // WORK SCHEDULE: 07:45 AM TO 18:45 PM
+        // WORK SCHEDULE: 07:45 AM TO 16:45 PM
         const startMinutes = 7 * 60 + 45; // 07:45 AM = 465 mins
-        const endMinutes = 18 * 60 + 45;   // 18:45 PM = 1125 mins
+        const endMinutes = 16 * 60 + 45;  // 16:45 PM = 1005 mins
         const totalDuration = endMinutes - startMinutes;
         const progress = Math.min(1, s.playerX / (LEVEL_WIDTH - 300));
 
@@ -1354,7 +1354,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
         const hr = Math.floor(currentMins / 60);
         const mn = currentMins % 60;
         const formattedTime = currentMins >= endMinutes
-          ? '18:45 ¡Hora de salir!'
+          ? '16:45 ¡Hora de salir!'
           : `${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
         setCurrentTimeFormatted(formattedTime);
 
@@ -1735,7 +1735,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.stroke();
       ctx.fillStyle = '#1e3a8a';
       ctx.font = 'bold 8px sans-serif';
-      ctx.fillText('OBJETIVO 18:45', wbX + 96, 155);
+      ctx.fillText('OBJETIVO 16:45', wbX + 96, 155);
 
       // Framed Diplomas & Golden Awards on the wall
       for (const dipX of [2120, 2500, 2760]) {
@@ -1978,14 +1978,14 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.fillText('☕ Café recién hecho', commX + 10, 146);
       ctx.fillText('🎉 ¡Fiesta Esteban!', commX + 10, 158);
 
-      // --- SECTOR 5: SALIDA 18:45 (x: 6120 - 7600) ---
+      // --- SECTOR 5: SALIDA 16:45 (x: 6120 - 7600) ---
       // Sleek modern reception hall & Exit glass doors
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(6120, 44, 1480, FLOOR_Y - 44);
       ctx.fillStyle = '#334155';
       ctx.fillRect(6120, FLOOR_Y - 30, 1480, 30);
 
-      // Giant Digital Clock Displaying 18:45:00
+      // Giant Digital Clock Displaying 16:45:00
       const digClkX = 6480;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(digClkX, 100, 160, 50);
@@ -1995,7 +1995,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.fillStyle = '#ef4444';
       ctx.font = 'bold 24px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('18:45:00', digClkX + 80, 135);
+      ctx.fillText('16:45:00', digClkX + 80, 135);
 
       // Farewell banner hanging from ceiling
       const banX = 6800;
@@ -2026,7 +2026,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       ctx.fillRect(exitX - 10, 85, 120, 28);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'black 12px sans-serif';
-      ctx.fillText('SALIDA 18:45', exitX + 50, 104);
+      ctx.fillText('SALIDA 16:45', exitX + 50, 104);
 
       // Red carpet in front of exit
       ctx.fillStyle = '#dc2626';
@@ -2102,7 +2102,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
         ctx.fillStyle = '#FFCC00';
         ctx.font = 'bold 12px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('SALIDA 18:45', goalX + 52, 102);
+        ctx.fillText('SALIDA 16:45', goalX + 52, 102);
         ctx.textAlign = 'left';
       }
 
@@ -3225,7 +3225,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
           />
           <div>
             <h3 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#FFFFFF] leading-tight">
-              La Gran Escapada: Hora 18:45
+              La Gran Escapada: Hora 16:45
             </h3>
             <p className="text-xs text-[#A3A3A3] mt-0.5">
               Zona actual:{' '}
@@ -3311,11 +3311,11 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
             />
 
             <h3 className="font-display text-3xl sm:text-5xl font-extrabold text-[#FFFFFF] tracking-tight mb-3">
-              La Gran Escapada: Hora 18:45
+              La Gran Escapada: Hora 16:45
             </h3>
 
             <p className="text-[#E5E5E5] text-sm sm:text-base max-w-xl leading-relaxed mb-6">
-              Cruza la oficina desde las 07:45 hasta la puerta de salida de las 18:45. Esquiva charcos y avisos de Teams, recarga tu barra de vida tomando café y reúne los seis objetos del equipo por el camino.
+              Cruza la oficina desde las 07:45 hasta la puerta de salida de las 16:45. Esquiva charcos y avisos de Teams, recarga tu barra de vida tomando café y reúne los seis objetos del equipo por el camino.
             </p>
 
             <button
@@ -3340,7 +3340,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
             className="absolute inset-0 bg-[#111111]/94 flex flex-col items-center justify-center p-6 text-center text-[#FFFFFF]"
           >
             <h3 className="font-display text-3xl sm:text-5xl font-extrabold text-[#FFCC00] tracking-tight mb-3">
-              Objetivo cumplido: 18:45 en punto
+              Objetivo cumplido: 16:45 en punto
             </h3>
 
             <p className="text-sm sm:text-base text-[#E5E5E5] max-w-lg mb-6 leading-relaxed">
@@ -3379,7 +3379,7 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
             className="absolute inset-0 bg-[#111111]/92 flex flex-col items-center justify-center p-6 text-center text-[#FFFFFF]"
           >
             <h3 className="font-display text-3xl sm:text-4xl font-extrabold text-[#FFCC00] tracking-tight mb-3">
-              Te atraparon antes de las 18:45
+              Te atraparon antes de las 16:45
             </h3>
 
             {crashQuote && (

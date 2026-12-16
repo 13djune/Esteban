@@ -39,7 +39,7 @@ const MARQUEE_PHRASES = [
 const YEAR_MILESTONES = [
   {
     year: '2022',
-    title: 'Llegada a la 2ª planta',
+    title: 'Llegada a FNAC',
     text: 'Primeras portadas y primeros cafés con el equipo.',
     icon: Compass,
     highlight: false,
@@ -61,7 +61,7 @@ const YEAR_MILESTONES = [
   {
     year: '2025',
     title: 'Cierres sobre la bocina',
-    text: 'Black Friday, lanzamientos y versiones v9.',
+    text: 'Black Friday, grandes lanzamientos y cierres de campaña.',
     icon: Zap,
     highlight: false,
   },
@@ -133,8 +133,6 @@ export function App() {
     null
   );
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
-  const [customImages, setCustomImages] = useState<Record<string, string>>({});
   const [redeemedCoupons, setRedeemedCoupons] = useState<string[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -155,38 +153,12 @@ export function App() {
       if (e.key === 'Escape') {
         setActiveModal(null);
         setSelectedProjectId(null);
-        setSelectedPersonId(null);
         setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-
-  const handleImageSwap = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    setCustomImages((prev) => {
-      if (prev[key]) {
-        URL.revokeObjectURL(prev[key]);
-      }
-      return { ...prev, [key]: objectUrl };
-    });
-    addToast('Foto actualizada en la vista previa.');
-  };
-
-  const handleImageReset = (key: string) => {
-    setCustomImages((prev) => {
-      if (prev[key]) {
-        URL.revokeObjectURL(prev[key]);
-      }
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-    addToast('Imagen original restaurada.');
-  };
 
   const handleRedeemCoupon = (id: string, code: string, note: string) => {
     if (!redeemedCoupons.includes(id)) {
@@ -199,7 +171,6 @@ export function App() {
   };
 
   const selectedProject = PROJECTS_DATA.find((p) => p.id === selectedProjectId) || null;
-  const selectedPerson = TEAM_DATA.find((p) => p.id === selectedPersonId) || null;
 
   return (
     <div className="min-h-screen bg-white text-[#111111] selection:bg-[#FFCC00] selection:text-[#111111]">
@@ -345,53 +316,51 @@ export function App() {
                 </div>
               </div>
 
-              {/* Right column: Arched portrait with Esteban's avatar + yellow sticker + barcode tag */}
+              {/* Right column: Arched portrait with Esteban's avatar + yellow sticker + barcode tag cleanly below */}
               <div className="lg:col-span-6 flex justify-center lg:justify-end">
-                <div className="relative w-full max-w-[400px] pt-6 pb-8 pl-4 sm:pl-10">
+                <div className="relative w-full max-w-[400px] pt-6 pl-4 sm:pl-8">
                   {/* Tilted yellow circular sticker */}
                   <div
-                    className="absolute top-0 left-0 sm:left-2 z-20 w-28 h-28 rounded-full bg-[#FFCC00] border-2 border-[#111111] -rotate-12 flex flex-col items-center justify-center text-center shadow-md select-none"
+                    className="absolute top-0 left-0 sm:left-1 z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#FFCC00] border-2 border-[#111111] -rotate-12 flex flex-col items-center justify-center text-center shadow-md select-none"
                     aria-hidden="true"
                   >
-                    <span className="font-display text-xl uppercase leading-[0.95] text-[#111111]">
+                    <span className="font-display text-lg sm:text-xl uppercase leading-[0.95] text-[#111111]">
                       Edición
                       <br />
                       limitada
                     </span>
                   </div>
 
-                  {/* Arched portrait container */}
-                  <div className="relative rounded-t-[190px] rounded-b-xl overflow-hidden border-2 border-[#111111] bg-[#F4F4F5] aspect-[4/5] w-full shadow-lg flex items-end justify-center">
-                    <img
-                      src={customImages.hero || IMAGES.hero}
-                      alt="Retrato de Esteban Daudén sosteniendo un vinilo de Fnac"
-                      className={
-                        customImages.hero
-                          ? 'w-full h-full object-cover object-top'
-                          : 'w-[92%] h-[92%] object-contain object-bottom'
-                      }
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-6 pt-16 text-right">
-                      <p className="font-display text-3xl uppercase text-white leading-none">
+                  {/* Arched portrait container with dedicated solid dark caption band */}
+                  <div className="relative rounded-t-[190px] rounded-b-xl overflow-hidden border-2 border-[#111111] bg-[#F4F4F5] w-full shadow-lg flex flex-col">
+                    <div className="aspect-[4/4.3] w-full flex items-end justify-center pt-6">
+                      <img
+                        src={IMAGES.hero}
+                        alt="Retrato de Esteban Daudén sosteniendo un vinilo de Fnac"
+                        className="w-[92%] h-[92%] object-contain object-bottom"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
+                    <div className="bg-[#111111] px-5 py-4 flex items-center justify-between gap-3 border-t-2 border-[#111111]">
+                      <p className="font-display text-2xl sm:text-3xl uppercase text-white leading-none">
                         Esteban Daudén
                       </p>
-                      <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#FFCC00] mt-1">
+                      <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#FFCC00] text-right leading-tight">
                         Fnac España / 2022–2026
                       </p>
                     </div>
                   </div>
 
-                  {/* Overlapping white barcode card bottom-left */}
-                  <div className="absolute bottom-0 left-0 z-20 bg-white border-2 border-[#111111] p-4 -rotate-3 w-[235px] shadow-xl">
+                  {/* White barcode card placed cleanly underneath with zero overlap */}
+                  <div className="mt-4 -ml-2 sm:-ml-6 bg-white border-2 border-[#111111] p-3.5 -rotate-1 w-[250px] sm:w-[270px] shadow-lg">
                     <span className="inline-block bg-[#111111] text-white font-mono-tabular text-[10px] font-bold uppercase tracking-wider px-2 py-0.5">
                       Últimas unidades
                     </span>
-                    <p className="text-xs font-bold text-[#111111] leading-snug mt-2">
+                    <p className="text-xs font-bold text-[#111111] leading-snug mt-1.5">
                       1 web merchandiser y 4 años de historias compartidas.
                     </p>
                     <div
-                      className="h-7 w-full flex items-stretch gap-[2px] mt-2.5 overflow-hidden"
+                      className="h-6 w-full flex items-stretch gap-[2px] mt-2 overflow-hidden"
                       aria-hidden="true"
                     >
                       {[3, 1, 2, 1, 3, 2, 1, 4, 1, 2, 1, 3, 2, 1, 2, 3, 1, 2, 1, 4, 2, 1, 3].map(
@@ -515,7 +484,7 @@ export function App() {
                   Mis Greatest Hits.
                 </h2>
                 <p className="text-base sm:text-lg text-[#52525B] mt-3 leading-relaxed">
-                  Seis campañas que guardo con especial cariño. Pulsa sobre cualquiera para leer la anécdota interna o cambiar su imagen.
+                  Seis campañas que guardo con especial cariño. Pulsa sobre cualquiera para leer la anécdota interna.
                 </p>
               </div>
               <span className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#52525B]">
@@ -525,7 +494,7 @@ export function App() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {PROJECTS_DATA.map((project) => {
-                const resolvedImage = customImages[project.id] || project.image;
+                const resolvedImage = project.image;
 
                 return (
                   <article key={project.id} className="group">
@@ -582,51 +551,38 @@ export function App() {
             </div>
 
             <div className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-4 editorial-scroll -mx-5 px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-6 lg:gap-5 lg:overflow-visible lg:pb-0">
-              {TEAM_DATA.map((person) => {
-                const resolvedPhoto = customImages[person.id] || person.image;
-                const isCustomUpload = Boolean(customImages[person.id]);
-
-                return (
-                  <article
-                    key={person.id}
-                    className="min-w-[205px] sm:min-w-[220px] lg:min-w-0 snap-start flex flex-col"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedPersonId(person.id)}
-                      className="group text-left flex-1 flex flex-col cursor-pointer focus-visible:outline-2"
+              {TEAM_DATA.map((person) => (
+                <article
+                  key={person.id}
+                  className="min-w-[205px] sm:min-w-[220px] lg:min-w-0 snap-start flex flex-col"
+                >
+                  <div className="text-left flex-1 flex flex-col">
+                    <div
+                      className={`aspect-[4/5] w-full overflow-hidden flex items-end justify-center ${getTeamCardBg(
+                        person.accent
+                      )}`}
                     >
-                      <div
-                        className={`aspect-[4/5] w-full overflow-hidden flex items-end justify-center ${getTeamCardBg(
-                          person.accent
-                        )}`}
-                      >
-                        {resolvedPhoto && (
-                          <img
-                            src={resolvedPhoto}
-                            alt={`Retrato de ${person.name}`}
-                            className={
-                              isCustomUpload
-                                ? 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500'
-                                : 'w-[94%] h-[94%] object-contain object-bottom group-hover:scale-[1.04] transition-transform duration-500'
-                            }
-                            referrerPolicy="no-referrer"
-                          />
-                        )}
-                      </div>
+                      {person.image && (
+                        <img
+                          src={person.image}
+                          alt={`Retrato de ${person.name}`}
+                          className="w-[94%] h-[94%] object-contain object-bottom"
+                          referrerPolicy="no-referrer"
+                        />
+                      )}
+                    </div>
 
-                      <div className="pt-3.5">
-                        <h3 className="font-display text-3xl uppercase text-[#111111] group-hover:underline underline-offset-4 decoration-[#FFCC00] decoration-2 leading-none">
-                          {person.name}
-                        </h3>
-                        <p className="text-sm text-[#52525B] leading-snug mt-1.5">
-                          {person.quote}
-                        </p>
-                      </div>
-                    </button>
-                  </article>
-                );
-              })}
+                    <div className="pt-3.5">
+                      <h3 className="font-display text-3xl uppercase text-[#111111] leading-none">
+                        {person.name}
+                      </h3>
+                      <p className="text-sm text-[#52525B] leading-snug mt-1.5">
+                        {person.quote}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </section>
@@ -645,27 +601,18 @@ export function App() {
                     Web Merchandiser / 2022–2026
                   </div>
 
-                  <div className="aspect-[4/3] w-full overflow-hidden border-2 border-[#111111] bg-[#F4F4F5]">
+                  <div className="aspect-[4/5] w-full overflow-hidden border-2 border-[#111111] bg-[#F4F4F5]">
                     <img
-                      src={customImages.manifesto || IMAGES.manifesto}
-                      alt="Mesa de trabajo y cuaderno amarillo de Esteban Daudén"
-                      className="w-full h-full object-cover"
+                      src={IMAGES.manifesto}
+                      alt="Esteban Daudén en su mesa de la oficina"
+                      className="w-full h-full object-cover object-[50%_35%]"
                       referrerPolicy="no-referrer"
                     />
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-xs text-[#52525B]">
-                    <span>Mesa compartida de campañas y bocetos</span>
-                    <label className="font-bold uppercase tracking-wider text-[#111111] underline underline-offset-4 decoration-[#FFCC00] decoration-2 cursor-pointer">
-                      Cambiar foto
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={(e) => handleImageSwap('manifesto', e)}
-                      />
-                    </label>
-                  </div>
+                  <p className="mt-3 text-xs text-[#52525B]">
+                    Esteban en su puesto de la oficina
+                  </p>
                 </div>
               </div>
 
@@ -702,13 +649,13 @@ export function App() {
           </div>
         </section>
 
-        {/* 8. MINIJUEGO "LA GRAN ESCAPADA: HORA 18:45" (BLOQUE NEGRO PURO) */}
+        {/* 8. MINIJUEGO "LA GRAN ESCAPADA: HORA 16:45" (BLOQUE NEGRO PURO) */}
         <section id="minijuego" className="bg-[#111111] text-white py-20 md:py-28">
           <div className="max-w-[1100px] mx-auto px-5 sm:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10">
               <h2 className="font-display text-5xl sm:text-6xl uppercase leading-[0.92] text-white">
                 La Gran Escapada:{' '}
-                <span className="text-[#FFCC00]">Hora 18:45</span>
+                <span className="text-[#FFCC00]">Hora 16:45</span>
               </h2>
               <p className="text-base sm:text-lg text-[#D4D4D8] mt-4 leading-relaxed">
                 Atraviesa la oficina de mañana, el despacho de Yago, el comedor a las 14:00 y baja al garaje subterráneo hasta llegar a tu coche con la barra de vida intacta.
@@ -819,9 +766,9 @@ export function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="aspect-[16/10] w-full bg-[#111111] border-b-2 border-[#111111] overflow-hidden">
-              {customImages[selectedProject.id] || selectedProject.image ? (
+              {selectedProject.image ? (
                 <img
-                  src={(customImages[selectedProject.id] || selectedProject.image) as string}
+                  src={selectedProject.image}
                   alt={selectedProject.imageAlt}
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"
@@ -866,27 +813,7 @@ export function App() {
                 </p>
               </div>
 
-              <div className="mt-6 pt-5 border-t border-[#E4E4E7] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center justify-center bg-[#111111] text-white hover:bg-[#FFCC00] hover:text-[#111111] px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
-                    Sustituir foto
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(e) => handleImageSwap(selectedProject.id, e)}
-                    />
-                  </label>
-                  {customImages[selectedProject.id] && (
-                    <button
-                      type="button"
-                      onClick={() => handleImageReset(selectedProject.id)}
-                      className="border-2 border-[#111111] px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[#F4F4F5] transition-colors cursor-pointer"
-                    >
-                      Restaurar original
-                    </button>
-                  )}
-                </div>
+              <div className="mt-6 pt-5 border-t border-[#E4E4E7] flex items-center justify-end">
                 <button
                   type="button"
                   onClick={() => setSelectedProjectId(null)}
@@ -896,61 +823,6 @@ export function App() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de miembro del equipo */}
-      {selectedPerson && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 sm:p-6"
-          onClick={() => setSelectedPersonId(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="person-modal-title"
-        >
-          <div
-            className="bg-white text-[#111111] max-w-lg w-full border-2 border-[#111111] p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#E4E4E7]">
-              <div className="flex items-center gap-4">
-                {(customImages[selectedPerson.id] || selectedPerson.image) && (
-                  <div
-                    className={`w-16 h-16 overflow-hidden border border-[#111111] shrink-0 ${getTeamCardBg(
-                      selectedPerson.accent
-                    )}`}
-                  >
-                    <img
-                      src={(customImages[selectedPerson.id] || selectedPerson.image) as string}
-                      alt={selectedPerson.name}
-                      className="w-full h-full object-contain object-bottom"
-                      referrerPolicy="no-referrer"
-                    />
-                  </div>
-                )}
-                <h3
-                  id="person-modal-title"
-                  className="font-display text-4xl uppercase text-[#111111] leading-none"
-                >
-                  {selectedPerson.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedPersonId(null)}
-                className="border-2 border-[#111111] px-3 py-1.5 text-xs font-bold uppercase tracking-wider hover:bg-[#111111] hover:text-white transition-colors shrink-0 cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
-
-            <p className="text-base font-bold text-[#111111] leading-relaxed mt-5">
-              “{selectedPerson.quote}”
-            </p>
-            <p className="text-sm sm:text-base text-[#52525B] leading-relaxed mt-4">
-              {selectedPerson.detail}
-            </p>
           </div>
         </div>
       )}
