@@ -615,6 +615,22 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const s = gameStateRef.current;
+      if (!s.isPlaying || s.isVictory || s.isGameOver) {
+        return;
+      }
+
       if (['ArrowLeft', 'KeyA'].includes(e.code)) {
         keysRef.current.left = true;
       } else if (['ArrowRight', 'KeyD'].includes(e.code)) {
