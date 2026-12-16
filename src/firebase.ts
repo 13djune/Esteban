@@ -1,37 +1,19 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import {
-  initializeFirestore,
   getFirestore,
   collection,
   addDoc,
-  doc,
-  onSnapshot,
+  getDocs,
   query,
   orderBy,
   limit,
-  getDocFromServer,
-  Unsubscribe,
-  Firestore,
-} from 'firebase/firestore';
+} from 'firebase/firestore/lite';
 import firebaseConfig from '../firebase-applet-config.json';
 
-// Inicialización de Firebase App y Firestore con long-polling forzado para evitar cortes de WebChannel en proxies o redes corporativas
+// Inicialización de Firebase App y Firestore Lite (transporte HTTPS REST directo, inmune a bloqueos de WebChannel/proxies)
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-
-function createFirestoreInstance(): Firestore {
-  try {
-    return initializeFirestore(
-      app,
-      { experimentalForceLongPolling: true },
-      firebaseConfig.firestoreDatabaseId
-    );
-  } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
-  }
-}
-
-export const db = createFirestoreInstance();
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export enum OperationType {
@@ -86,20 +68,6 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-// Comprobación inicial de conectividad con Firestore
-export async function testConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('El cliente de Firebase está sin conexión o conectando.');
-      return false;
-    }
-    return true;
-  }
-}
-
 // Estructura de datos para dedicatorias permanentes en Firestore
 export interface CommentData {
   id?: string;
@@ -112,48 +80,55 @@ export interface CommentData {
 
 const DEDICATIONS_COLLECTION = 'dedications';
 
-// Suscripción en tiempo real en orden cronológico (primero las más antiguas) con límite de cuota
-export function subscribeToComments(
-  onData: (comments: CommentData[]) => void,
-  onError?: (error: Error) => void
-): Unsubscribe {
-  const q = query(
-    collection(db, DEDICATIONS_COLLECTION),
-    orderBy('createdAt', 'asc'),
-    limit(100)
-  );
-
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const list: CommentData[] = [];
-      snapshot.forEach((d) => {
-        const data = d.data();
-        list.push({
-          id: d.id,
-          text: typeof data.text === 'string' ? data.text : '',
-          author: typeof data.author === 'string' ? data.author : 'Equipo',
-          emoji: typeof data.emoji === 'string' ? data.emoji : undefined,
-          color: typeof data.color === 'string' ? data.color : undefined,
-          createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
-        });
-      });
-      onData(list);
-    },
-    (error) => {
-      if (typeof onError === 'function') {
-        onError(error instanceof Error ? error : new Error(String(error)));
-      }
-      handleFirestoreError(error, OperationType.LIST, DEDICATIONS_COLLECTION);
+// Comprobación inicial de conectividad con Firestore mediante consulta ligera permitida
+export async function testConnection(): Promise<boolean> {
+  try {
+    await getDocs(query(collection(db, DEDICATIONS_COLLECTION), limit(1)));
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.warn('El cliente de Firebase está sin conexión o conectando.');
+      return false;
     }
-  );
+    return false;
+  }
+}
+
+// Carga de dedicatorias en orden cronológico (primero las más antiguas) con límite de cuota
+export async function fetchComments(): Promise<CommentData[]> {
+  try {
+    const q = query(
+      collection(db, DEDICATIONS_COLLECTION),
+      orderBy('createdAt', 'asc'),
+      limit(100)
+    );
+    const snapshot = await getDocs(q);
+    const list: CommentData[] = [];
+    snapshot.forEach((d) => {
+      const data = d.data();
+      list.push({
+        id: d.id,
+        text: typeof data.text === 'string' ? data.text : '',
+        author: typeof data.author === 'string' ? data.author : 'Equipo',
+        emoji: typeof data.emoji === 'string' ? data.emoji : undefined,
+        color: typeof data.color === 'string' ? data.color : undefined,
+        createdAt:
+          typeof data.createdAt === 'string'
+            ? data.createdAt
+            : new Date().toISOString(),
+      });
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, DEDICATIONS_COLLECTION);
+  }
 }
 
 // Guardar nueva dedicatoria permanente (sin edición ni borrado posterior)
 export async function addComment(
   text: string,
   options: { author: string; emoji?: string; color?: string }
-): Promise<string> {
+): Promise<CommentData> {
   const cleanAuthor = options.author.trim().slice(0, 60);
   const cleanText = text.trim().slice(0, 600);
 
@@ -161,10 +136,11 @@ export async function addComment(
     throw new Error('Author and text are required.');
   }
 
+  const createdAt = new Date().toISOString();
   const payload: Record<string, string> = {
     author: cleanAuthor,
     text: cleanText,
-    createdAt: new Date().toISOString(),
+    createdAt,
   };
 
   if (options.emoji && options.emoji.trim()) {
@@ -176,7 +152,14 @@ export async function addComment(
 
   try {
     const docRef = await addDoc(collection(db, DEDICATIONS_COLLECTION), payload);
-    return docRef.id;
+    return {
+      id: docRef.id,
+      author: cleanAuthor,
+      text: cleanText,
+      emoji: payload.emoji,
+      color: payload.color,
+      createdAt,
+    };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, DEDICATIONS_COLLECTION);
   }

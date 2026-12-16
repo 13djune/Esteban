@@ -14,7 +14,6 @@ import {
   IMAGES,
   PROJECTS_DATA,
   TEAM_DATA,
-  COUPONS_DATA,
   MEMORIES_DATA,
   ProjectItem,
   TeamPerson,
@@ -22,7 +21,6 @@ import {
 import { testConnection } from './firebase';
 import { OfficeRunner } from './components/OfficeRunner';
 import { Quiz } from './components/Quiz';
-import { Playlist } from './components/Playlist';
 import { CommentsSection } from './components/CommentsSection';
 import { CheckoutSection } from './components/CheckoutModal';
 
@@ -149,13 +147,11 @@ export function App() {
     body: React.ReactNode;
     wide?: boolean;
   } | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState<number | null>(null);
   const [activeCollagePhoto, setActiveCollagePhoto] = useState<{
     src: string;
     alt: string;
   } | null>(null);
-  const [redeemedCoupons, setRedeemedCoupons] = useState<string[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [niloMuted, setNiloMuted] = useState(true);
   const niloVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -231,7 +227,6 @@ export function App() {
           return;
         }
         setActiveModal(null);
-        setSelectedProjectId(null);
         setSelectedMemoryIndex(null);
         setMobileMenuOpen(false);
       } else if (selectedMemoryIndex !== null && !activeCollagePhoto && MEMORIES_DATA.length > 1) {
@@ -248,17 +243,6 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedMemoryIndex, activeCollagePhoto, showPrevMemory, showNextMemory]);
 
-  const handleRedeemCoupon = (id: string, code: string, note: string) => {
-    if (!redeemedCoupons.includes(id)) {
-      setRedeemedCoupons((prev) => [...prev, id]);
-    }
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(code).catch(() => {});
-    }
-    addToast(note);
-  };
-
-  const selectedProject = PROJECTS_DATA.find((p) => p.id === selectedProjectId) || null;
   const selectedMemory =
     selectedMemoryIndex !== null ? MEMORIES_DATA[selectedMemoryIndex] ?? null : null;
 
@@ -574,7 +558,7 @@ export function App() {
                   Mis Greatest Hits.
                 </h2>
                 <p className="text-base sm:text-lg text-[#52525B] mt-3 leading-relaxed">
-                  Seis campañas de 2026 que guardo con especial cariño. Pulsa sobre cualquiera para leer la anécdota interna.
+                  Seis campañas de 2026 que guardo con especial cariño.
                 </p>
               </div>
               <span className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#52525B]">
@@ -588,12 +572,8 @@ export function App() {
                 const isContainBottom = project.imageFit === 'contain-bottom';
 
                 return (
-                  <article key={project.id} className="group h-full">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProjectId(project.id)}
-                      className="w-full h-full flex flex-col border-2 border-[#111111] bg-white text-left cursor-pointer focus-visible:outline-2 hover:-translate-y-1 transition-transform duration-200"
-                    >
+                  <article key={project.id} className="h-full">
+                    <div className="w-full h-full flex flex-col border-2 border-[#111111] bg-white text-left">
                       <div
                         className="w-full aspect-[480/302] overflow-hidden border-b-2 border-[#111111] flex items-center justify-center shrink-0"
                         style={{ backgroundColor: project.imageBg || '#111111' }}
@@ -604,7 +584,7 @@ export function App() {
                             alt={project.imageAlt}
                             loading="lazy"
                             decoding="async"
-                            className={`w-full h-full transition-transform duration-500 group-hover:scale-[1.03] ${
+                            className={`w-full h-full ${
                               isContainBottom
                                 ? 'object-contain object-center'
                                 : 'object-cover object-center'
@@ -621,15 +601,15 @@ export function App() {
                           <span className="inline-block bg-[#FFCC00] text-[#111111] font-mono-tabular text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5">
                             {project.category} / {project.year}
                           </span>
-                          <h3 className="font-display text-3xl uppercase text-[#111111] leading-[0.95] mt-2.5 group-hover:underline underline-offset-4 decoration-[#FFCC00] decoration-2">
+                          <h3 className="font-display text-3xl uppercase text-[#111111] leading-[0.95] mt-2.5">
                             {project.title}
                           </h3>
-                          <p className="text-xs sm:text-sm text-[#52525B] mt-2 line-clamp-2 leading-snug">
+                          <p className="text-xs sm:text-sm text-[#52525B] mt-2 leading-snug">
                             {project.short}
                           </p>
                         </div>
                       </div>
-                    </button>
+                    </div>
                   </article>
                 );
               })}
@@ -907,170 +887,12 @@ export function App() {
         {/* 9. QUIZ "¿CUÁNTO ME CONOCES?" (BLOQUE LILA #C9C0EC, 2 COLUMNAS) */}
         <Quiz onToast={addToast} />
 
-        {/* 10. "MIS ÚLTIMOS CUPONES." (BLOQUE AMARILLO #FFCC00, 3 VALES RECORTABLES) */}
-        <section id="cupones" className="bg-[#FFCC00] text-[#111111] py-20 md:py-28 border-y-2 border-[#111111]">
-          <div className="max-w-[1240px] mx-auto px-5 sm:px-8">
-            <div className="max-w-2xl mb-12">
-              <h2 className="font-display text-5xl sm:text-6xl uppercase leading-[0.92] text-[#111111]">
-                Mis últimos cupones.
-              </h2>
-              <p className="text-base sm:text-lg text-[#111111] mt-3 leading-relaxed">
-                Tres vales recortables sin letra pequeña para seguir conectados incluso con el Atlántico de por medio.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-7">
-              {COUPONS_DATA.map((coupon) => {
-                const isRedeemed = redeemedCoupons.includes(coupon.id);
-
-                return (
-                  <article
-                    key={coupon.id}
-                    className="relative bg-white text-[#111111] border-2 border-dashed border-[#111111] p-6 sm:p-7 flex flex-col justify-between"
-                  >
-                    <span
-                      className="absolute top-1/2 -left-3.5 -translate-y-1/2 w-7 h-7 rounded-full bg-[#FFCC00] border-r-2 border-[#111111]"
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="absolute top-1/2 -right-3.5 -translate-y-1/2 w-7 h-7 rounded-full bg-[#FFCC00] border-l-2 border-[#111111]"
-                      aria-hidden="true"
-                    />
-
-                    <div>
-                      <div className="flex items-center justify-between gap-2 pb-4 border-b border-dashed border-[#111111]/30">
-                        <span className="font-mono-tabular text-xs font-bold uppercase tracking-widest bg-[#111111] text-[#FFCC00] px-2.5 py-1">
-                          {coupon.code}
-                        </span>
-                        <span className="font-mono-tabular text-[11px] uppercase text-[#52525B]">
-                          {coupon.validity}
-                        </span>
-                      </div>
-
-                      <h3 className="font-display text-3xl uppercase text-[#111111] leading-tight mt-5">
-                        {coupon.title}
-                      </h3>
-                      <p className="text-sm sm:text-base text-[#52525B] leading-relaxed mt-3">
-                        {coupon.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-6 pt-5 border-t border-dashed border-[#111111]/30 flex items-center justify-between gap-3">
-                      <span className="font-mono-tabular text-xs uppercase text-[#52525B]">
-                        {isRedeemed ? 'Cupón guardado' : 'Disponible'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleRedeemCoupon(coupon.id, coupon.code, coupon.redeemNote)
-                        }
-                        className={`px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                          isRedeemed
-                            ? 'bg-[#FFCC00] text-[#111111] border border-[#111111]'
-                            : 'bg-[#111111] text-white hover:bg-[#FFCC00] hover:text-[#111111]'
-                        }`}
-                      >
-                        {isRedeemed ? 'Código copiado' : 'Canjear vale'}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 11. "ESTO TAMBIÉN SONABA DE FONDO." (BLOQUE CARBÓN #1C1C1C, 2 COLUMNAS) */}
-        <Playlist />
-
-        {/* 12. "DEJA TU MENSAJE." (SOBRE BLANCO + POST-ITS PASTEL) */}
+        {/* 10. "DEJA TU MENSAJE." (SOBRE BLANCO + POST-ITS PASTEL) */}
         <CommentsSection onToast={addToast} />
 
         {/* 13. CIERRE AMARILLO + 14. FOOTER NEGRO MINIMALISTA */}
         <CheckoutSection onOpenModal={setActiveModal} />
       </main>
-
-      {/* Modal de Greatest Hits */}
-      {selectedProject && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 sm:p-6"
-          onClick={() => setSelectedProjectId(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="project-modal-title"
-        >
-          <div
-            className="bg-white text-[#111111] max-w-2xl w-full border-2 border-[#111111] max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              className="aspect-[480/302] w-full border-b-2 border-[#111111] overflow-hidden flex items-center justify-center"
-              style={{ backgroundColor: selectedProject.imageBg || '#111111' }}
-            >
-              {selectedProject.image ? (
-                <img
-                  src={selectedProject.image}
-                  alt={selectedProject.imageAlt}
-                  className={`w-full h-full ${
-                    selectedProject.imageFit === 'contain-bottom'
-                      ? 'object-contain object-center'
-                      : 'object-cover object-center'
-                  }`}
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <ProjectPoster project={selectedProject} />
-              )}
-            </div>
-
-            <div className="p-6 sm:p-8">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#52525B]">
-                    {selectedProject.category} / {selectedProject.year}
-                  </p>
-                  <h3
-                    id="project-modal-title"
-                    className="font-display text-3xl sm:text-4xl uppercase text-[#111111] mt-1 leading-none"
-                  >
-                    {selectedProject.title}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedProjectId(null)}
-                  className="border-2 border-[#111111] px-3 py-1.5 text-xs font-bold uppercase tracking-wider hover:bg-[#111111] hover:text-white transition-colors shrink-0 cursor-pointer"
-                >
-                  Cerrar
-                </button>
-              </div>
-
-              <p className="text-base text-[#111111] leading-relaxed mt-5">
-                {selectedProject.story}
-              </p>
-
-              <div className="mt-5 p-4 bg-[#F4F4F5] border border-[#E4E4E7]">
-                <p className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#52525B] mb-1.5">
-                  Anécdota interna
-                </p>
-                <p className="text-sm text-[#111111] leading-relaxed">
-                  {selectedProject.anecdote}
-                </p>
-              </div>
-
-              <div className="mt-6 pt-5 border-t border-[#E4E4E7] flex items-center justify-end">
-                <button
-                  type="button"
-                  onClick={() => setSelectedProjectId(null)}
-                  className="text-xs font-bold uppercase tracking-wider text-[#111111] underline underline-offset-4 decoration-[#FFCC00] decoration-2 cursor-pointer"
-                >
-                  Volver a la galería
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Lightbox de galería de Álbum de recuerdos */}
       {selectedMemory && (

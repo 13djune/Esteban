@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, Lock } from 'lucide-react';
-import { subscribeToComments, addComment, CommentData } from '../firebase';
+import { fetchComments, addComment, CommentData } from '../firebase';
+import { downloadDedicationsWallImage } from '../utils/exportDedicationsWall';
 
 interface CommentsSectionProps {
   onToast: (msg: string) => void;
@@ -77,19 +78,23 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
   const [emoji, setEmoji] = useState('💛');
   const [color, setColor] = useState('#FEF08A');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = subscribeToComments(
-      (list) => {
+    let active = true;
+    fetchComments()
+      .then((list) => {
+        if (!active) return;
         setComments(list);
         setIsLoaded(true);
-      },
-      () => {
-        setIsLoaded(true);
-      }
-    );
-    return () => unsubscribe();
+      })
+      .catch(() => {
+        if (active) setIsLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -127,11 +132,12 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
 
     setIsSubmitting(true);
     try {
-      await addComment(trimmedText.slice(0, 600), {
+      const created = await addComment(trimmedText.slice(0, 600), {
         author: trimmedAuthor.slice(0, 60),
         emoji,
         color,
       });
+      setComments((prev) => [...prev, created]);
       setAuthor('');
       setText('');
       setShowConfirmModal(false);
@@ -143,26 +149,17 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
     }
   };
 
-  const handleExportCsv = () => {
-    if (comments.length === 0) return;
-    const rows = [
-      ['Autor', 'Emoji', 'Mensaje', 'Fecha'],
-      ...comments.map((c) => [
-        `"${(c.author || '').replace(/"/g, '""')}"`,
-        `"${c.emoji || ''}"`,
-        `"${(c.text || '').replace(/"/g, '""')}"`,
-        `"${c.createdAt ? new Date(c.createdAt).toLocaleDateString('es-ES') : ''}"`,
-      ]),
-    ];
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'mensajes-despedida-esteban.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-    onToast('Archivo de dedicatorias descargado.');
+  const handleExportWallImage = async () => {
+    if (comments.length === 0 || isExporting) return;
+    setIsExporting(true);
+    try {
+      await downloadDedicationsWallImage(comments, resolvePastelColor);
+      onToast('Imagen del muro de dedicatorias descargada.');
+    } catch {
+      onToast('No se pudo generar la imagen ahora mismo. Inténtalo de nuevo.');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const formatDate = (ts?: string) => {
@@ -190,10 +187,11 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
           {comments.length > 0 && (
             <button
               type="button"
-              onClick={handleExportCsv}
-              className="border-2 border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer self-start md:self-end whitespace-nowrap shrink-0"
+              disabled={isExporting}
+              onClick={handleExportWallImage}
+              className="border-2 border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer self-start md:self-end whitespace-nowrap shrink-0 disabled:opacity-60"
             >
-              Descargar dedicatorias
+              {isExporting ? 'Generando imagen...' : 'Descargar muro en imagen'}
             </button>
           )}
         </div>
@@ -400,10 +398,10 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
           aria-labelledby="confirm-dedication-title"
         >
           <div
-            className="bg-white text-[#111111] max-w-lg w-full border-2 border-[#111111] p-6 sm:p-8"
+            className="bg-white text-[#111111] max-w-2xl w-full max-h-[90vh] border-2 border-[#111111] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start gap-3 pb-4 border-b border-[#E4E4E7]">
+            <div className="shrink-0 p-5 sm:p-6 pb-4 border-b border-[#E4E4E7] flex items-start gap-3">
               <div className="w-10 h-10 bg-[#FFCC00] border-2 border-[#111111] flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5 text-[#111111]" aria-hidden="true" />
               </div>
@@ -420,28 +418,30 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
               </div>
             </div>
 
-            {/* Live preview of the post-it */}
-            <div
-              className="mt-5 p-5 border border-[#111111]/15 text-[#111111]"
-              style={{ backgroundColor: color }}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-2xl leading-none" aria-hidden="true">
-                  {emoji}
-                </span>
-                <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#111111]/65">
-                  Vista previa
-                </span>
+            {/* Scrollable live preview of the post-it so action buttons always stay visible */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
+              <div
+                className="p-5 sm:p-6 border border-[#111111]/15 text-[#111111]"
+                style={{ backgroundColor: color }}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-2xl leading-none" aria-hidden="true">
+                    {emoji}
+                  </span>
+                  <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#111111]/65">
+                    Vista previa
+                  </span>
+                </div>
+                <p className="text-sm sm:text-base leading-relaxed whitespace-pre-line break-words">
+                  {text.trim()}
+                </p>
+                <p className="font-display text-xl uppercase mt-4 pt-2 border-t border-[#111111]/15">
+                  {author.trim()}
+                </p>
               </div>
-              <p className="text-sm sm:text-base leading-relaxed whitespace-pre-line break-words">
-                {text.trim()}
-              </p>
-              <p className="font-display text-xl uppercase mt-4 pt-2 border-t border-[#111111]/15">
-                {author.trim()}
-              </p>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+            <div className="shrink-0 p-5 sm:px-6 sm:py-4 border-t border-[#E4E4E7] bg-white flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
                 disabled={isSubmitting}

@@ -115,7 +115,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     imageAlt: 'Grupo de amigos compartiendo juegos, cámara instantánea, vinilos y regalos en el salón',
     imageBg: '#FCFAF6',
     imageFit: 'cover',
-    short: 'Una selección pensada para celebrar los libros, la música, las fotos y los planes que se disfrutan mejor en compañía.',
+    short: 'Para celebrar los planes que siempre se disfrutan mejor en compañía.',
     story:
       'Buscábamos que cada categoría tuviera su propio espacio sin perder el hilo común. Más allá de los productos destacados, lo que mejor funcionó fue darle un tono cercano a cada bloque para que se notase que detrás de la pantalla había personas disfrutando del proceso.',
     anecdote:
@@ -132,7 +132,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     imageAlt: 'Campaña La F1 se vive aquí, Fnac te pone en la pole con libros, Blu-ray, F1 25 y volante',
     imageBg: '#111111',
     imageFit: 'cover',
-    short: 'Libros, cine, videojuegos y volantes en una parrilla de salida montada a contrarreloj hasta la bandera a cuadros.',
+    short: 'Una campaña a toda velocidad montada hasta la bandera a cuadros.',
     story:
       'Unimos el ritmo de la competición con todo el universo motor del catálogo de Fnac. Cada cambio de última hora nos obligó a afinar la composición visual hasta dejar una página rápida, limpia y directa.',
     anecdote:
@@ -149,7 +149,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     imageAlt: 'Banner 8 de agosto Día del Gato: celebra a quien llena tu hogar de ronroneos',
     imageBg: '#FEBA8D',
     imageFit: 'contain-bottom',
-    short: 'La ocasión del calendario en la que un briefing nos dio permiso explícito para llenar la portada de humor felino y ronroneos.',
+    short: 'Un toque de humor felino que toda la oficina disfrutó muchísimo.',
     story:
       'Conectamos lecturas, ilustración y curiosidades en una landing que demostró que el buen humor y el orden visual conviven sin estorbarse. Fue una de las piezas más disfrutadas por el equipo y por quienes entraron a curiosear.',
     anecdote:
@@ -166,7 +166,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     imageAlt: 'Campaña Round One del 12 al 18 de octubre: combates para jugar, ver y coleccionar',
     imageBg: '#080204',
     imageFit: 'cover',
-    short: 'Combates para jugar, ver y coleccionar en una semana con estética arcade, energía al máximo y barras de vida.',
+    short: 'Energía arcade y guiños retro para una semana llena de ritmo.',
     story:
       'Convertir los grandes clásicos de lucha en un recorrido visual con pegada propia nos permitió jugar con contrastes oscuros, tipografía contundente y guiños directos a los recreativos.',
     anecdote:
@@ -183,7 +183,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     imageAlt: 'Campaña Dale vida a tu lado más coleccionista con Fnac con figuras sobre una estantería',
     imageBg: '#C8924A',
     imageFit: 'cover',
-    short: 'Una vitrina cálida de figuras, Funkos y maquetas para darle protagonismo a las piezas que acaban en la mejor estantería.',
+    short: 'Un guiño a esas piezas que acaban siempre en la mejor estantería.',
     story:
       'El reto consistía en reunir universos muy distintos —videojuegos, cine, fantasía y fotografía clásica— bajo una misma luz cálida y cuidada sin saturar la portada.',
     anecdote:
@@ -200,7 +200,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     imageAlt: 'Campaña Juega y equípate en Gaming y Tecnología hasta menos 50 por ciento',
     imageBg: '#7D64A5',
     imageFit: 'cover',
-    short: 'Un mes entero de periféricos, consolas y ofertas potentes con tipografía pixelada y ritmo de gran campaña.',
+    short: 'Un mes entero de grandes lanzamientos con fuerza visual y claridad.',
     story:
       'Preparamos una batería completa de creatividades y escaparates para acompañar casi un mes de promociones en gaming y tecnología, manteniendo siempre la claridad del mensaje y la fuerza visual.',
     anecdote:
