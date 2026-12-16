@@ -8,42 +8,50 @@ interface CommentsSectionProps {
 
 const EMOJI_CHOICES = [
   '💛',
-  '☕',
   '🎉',
   '🙌',
   '🍻',
-  '💻',
-  '📖',
-  '🎧',
-  '📸',
+  '✈️',
   '🏖️',
+  '🌴',
+  '🌋',
+  '🎵',
+  '🎧',
+  '💿',
+  '🎸',
+  '📸',
+  '📖',
+  '💻',
+  '🎮',
   '🚀',
   '🥳',
-  '❤️',
+  '😎',
+  '🤗',
+  '🍀',
+  '🔥',
   '🌟',
+  '🏆',
 ];
 
 const STICKY_COLORS = [
   { id: 'yellow', hex: '#FEF08A', label: 'Amarillo' },
+  { id: 'gold', hex: '#FDE047', label: 'Amarillo intenso' },
   { id: 'peach', hex: '#FED7AA', label: 'Melocotón' },
-  { id: 'lilac', hex: '#E9D5FF', label: 'Lila' },
-  { id: 'mint', hex: '#BBF7D0', label: 'Menta' },
-  { id: 'sky', hex: '#BAE6FD', label: 'Azul cielo' },
-  { id: 'pink', hex: '#FBCFE8', label: 'Rosa pastel' },
-  { id: 'lime', hex: '#D9F99D', label: 'Lima suave' },
+  { id: 'apricot', hex: '#FDBA74', label: 'Naranja suave' },
   { id: 'coral', hex: '#FECACA', label: 'Coral suave' },
+  { id: 'rose', hex: '#FDA4AF', label: 'Rosa vivo' },
+  { id: 'pink', hex: '#FBCFE8', label: 'Rosa pastel' },
+  { id: 'fuchsia', hex: '#F5D0FE', label: 'Fucsia suave' },
+  { id: 'lilac', hex: '#E9D5FF', label: 'Lila' },
+  { id: 'lavender', hex: '#C7D2FE', label: 'Lavanda' },
+  { id: 'sky', hex: '#BAE6FD', label: 'Azul cielo' },
+  { id: 'cyan', hex: '#A5F3FC', label: 'Cian' },
+  { id: 'aqua', hex: '#99F6E4', label: 'Turquesa' },
+  { id: 'mint', hex: '#BBF7D0', label: 'Menta' },
+  { id: 'lime', hex: '#D9F99D', label: 'Lima suave' },
 ];
 
-const FALLBACK_PASTELS = [
-  '#FEF08A',
-  '#FED7AA',
-  '#E9D5FF',
-  '#BBF7D0',
-  '#BAE6FD',
-  '#FBCFE8',
-  '#D9F99D',
-  '#FECACA',
-];
+const FALLBACK_PASTELS = STICKY_COLORS.map((c) => c.hex);
 
 const TILT_CLASSES = ['-rotate-1', 'rotate-1', '-rotate-[0.6deg]', 'rotate-[0.8deg]'];
 
@@ -219,13 +227,13 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
                 <span className="block font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#111111] mb-2">
                   Elige un emoji
                 </span>
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   {EMOJI_CHOICES.map((item) => (
                     <button
                       key={item}
                       type="button"
                       onClick={() => setEmoji(item)}
-                      className={`w-10 h-10 text-lg flex items-center justify-center border-2 transition-colors cursor-pointer ${
+                      className={`w-9 h-9 text-base flex items-center justify-center border-2 transition-colors cursor-pointer ${
                         emoji === item
                           ? 'bg-[#FFCC00] border-[#111111]'
                           : 'bg-white border-[#E4E4E7] hover:border-[#111111]'
@@ -242,7 +250,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
                 <span className="block font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#111111] mb-2">
                   Color del post-it
                 </span>
-                <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   {STICKY_COLORS.map((swatch) => (
                     <button
                       key={swatch.id}
@@ -250,7 +258,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
                       onClick={() => setColor(swatch.hex)}
                       title={swatch.label}
                       aria-label={`Color ${swatch.label}`}
-                      className={`w-9 h-9 border-2 transition-transform cursor-pointer ${
+                      className={`w-8 h-8 border-2 transition-transform cursor-pointer ${
                         color === swatch.hex
                           ? 'border-[#111111] scale-110'
                           : 'border-[#111111]/25 hover:scale-105'
