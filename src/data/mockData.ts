@@ -1,10 +1,6 @@
 // Editorial imagery, pixel-art game backgrounds, and curated content for Esteban Daudén's farewell site
 
 import heroImg from '../assets/images/hero_esteban_editorial_1797408487542.jpg';
-import friendsImg from '../assets/images/hit_friendship_editorial_1797408487547.jpg';
-import racingImg from '../assets/images/hit_f1_bricks_editorial_1797408486961.jpg';
-import catImg from '../assets/images/hit_cat_editorial_1797408489780.jpg';
-import musicImg from '../assets/images/hit_music_vinyl_editorial_1797408488667.jpg';
 
 import pixelOfficeMorningImg from '../assets/images/pixel_office_morning_1797409665880.jpg';
 import pixelYagoOfficeImg from '../assets/images/pixel_yago_office_1797409664848.jpg';
@@ -15,10 +11,12 @@ export const IMAGES = {
   hero: '/assets/aistudio/Esteban-MUSICA_9e448e4c.png',
   heroEditorial: heroImg,
   manifesto: '/assets/aistudio/image_c9e195cc.png',
-  friends: friendsImg,
-  racing: racingImg,
-  cat: catImg,
-  music: musicImg,
+  friends: '/assets/aistudio/amigos-general_0fc66d0d.webp',
+  racing: '/assets/aistudio/megamobile-F1_e67df3fe.jpg',
+  cat: '/assets/aistudio/mobile-dia-del-gato_6f4e7579.jpg',
+  roundOne: '/assets/aistudio/megamobile-ROUND-ONE_121cd6ac.jpg',
+  collector: '/assets/aistudio/megamobile-COLECCIONISTA-19102026_02c6113f.jpg',
+  gaming: '/assets/aistudio/megamobile-MES-GAMING_17ea0beb.jpg',
 };
 
 export const GAME_BACKGROUNDS = {
@@ -35,6 +33,8 @@ export interface ProjectItem {
   category: string;
   image: string | null;
   imageAlt: string;
+  imageBg?: string;
+  imageFit?: 'cover' | 'contain-bottom';
   short: string;
   story: string;
   anecdote: string;
@@ -93,11 +93,13 @@ export const PROJECTS_DATA: ProjectItem[] = [
   {
     id: 'dia-amistad',
     title: 'Día de la Amistad',
-    year: '2025',
+    year: '2026',
     category: 'Cultura y comunidad',
     image: IMAGES.friends,
-    imageAlt: 'Compañeros compartiendo café y bocetos de campaña sobre una mesa de estudio',
-    short: 'Una selección pensada para celebrar los libros, la música y las sobremesas que se disfrutan mejor en compañía.',
+    imageAlt: 'Grupo de amigos compartiendo juegos, cámara instantánea, vinilos y regalos en el salón',
+    imageBg: '#FCFAF6',
+    imageFit: 'cover',
+    short: 'Una selección pensada para celebrar los libros, la música, las fotos y los planes que se disfrutan mejor en compañía.',
     story:
       'Buscábamos que cada categoría tuviera su propio espacio sin perder el hilo común. Más allá de los productos destacados, lo que mejor funcionó fue darle un tono cercano a cada bloque para que se notase que detrás de la pantalla había personas disfrutando del proceso.',
     anecdote:
@@ -106,28 +108,32 @@ export const PROJECTS_DATA: ProjectItem[] = [
     posterSymbol: 'grid',
   },
   {
-    id: 'lego-f1',
-    title: 'LEGO Fórmula 1',
-    year: '2025',
-    category: 'Lanzamiento especial',
+    id: 'f1-pole',
+    title: 'Fnac te pone en la Pole',
+    year: '2026',
+    category: 'Especial Fórmula 1',
     image: IMAGES.racing,
-    imageAlt: 'Maqueta de coche de Fórmula 1 construido con piezas sobre un pedestal blanco con franja amarilla',
-    short: 'Una parrilla de salida montada pieza a pieza donde el diseño entró en boxes varias veces y llegó puntual a la bandera.',
+    imageAlt: 'Campaña La F1 se vive aquí, Fnac te pone en la pole con libros, Blu-ray, F1 25 y volante',
+    imageBg: '#111111',
+    imageFit: 'cover',
+    short: 'Libros, cine, videojuegos y volantes en una parrilla de salida montada a contrarreloj hasta la bandera a cuadros.',
     story:
-      'Unimos el ritmo de la competición con la paciencia de construir algo desde cero. Cada cambio de última hora nos obligó a afinar la composición visual hasta dejar una página rápida, limpia y directa.',
+      'Unimos el ritmo de la competición con todo el universo motor del catálogo de Fnac. Cada cambio de última hora nos obligó a afinar la composición visual hasta dejar una página rápida, limpia y directa.',
     anecdote:
-      'La versión definitiva hizo tantas paradas de revisión como un Gran Premio con lluvia imprevista, pero cruzó la meta sin un solo píxel fuera de sitio.',
+      'La campaña hizo tantas paradas en boxes como un Gran Premio con lluvia imprevista, pero cruzó la meta sin un solo píxel fuera de sitio.',
     posterTheme: 'yellow',
     posterSymbol: 'grid',
   },
   {
     id: 'dia-gato',
-    title: 'Día Mundial del Gato',
-    year: '2024',
-    category: 'Campaña editorial',
+    title: 'Día del Gato',
+    year: '2026',
+    category: 'Campaña especial',
     image: IMAGES.cat,
-    imageAlt: 'Gato blanco y negro sentado sobre un escritorio minimalista junto a un portátil y un libro amarillo',
-    short: 'La única ocasión del calendario en la que un briefing nos dio permiso explícito para tomarnos la portada con humor felino.',
+    imageAlt: 'Banner 8 de agosto Día del Gato: celebra a quien llena tu hogar de ronroneos',
+    imageBg: '#FEBA8D',
+    imageFit: 'contain-bottom',
+    short: 'La ocasión del calendario en la que un briefing nos dio permiso explícito para llenar la portada de humor felino y ronroneos.',
     story:
       'Conectamos lecturas, ilustración y curiosidades en una landing que demostró que el buen humor y el orden visual conviven sin estorbarse. Fue una de las piezas más disfrutadas por el equipo y por quienes entraron a curiosear.',
     anecdote:
@@ -136,48 +142,54 @@ export const PROJECTS_DATA: ProjectItem[] = [
     posterSymbol: 'grid',
   },
   {
-    id: 'especial-shakira',
-    title: 'Especial Música y Vinilos',
-    year: '2024',
-    category: 'Música y catálogo',
-    image: IMAGES.music,
-    imageAlt: 'Tocadiscos negro mate reproduciendo un vinilo junto a una funda amarilla y auriculares de estudio',
-    short: 'Un universo visual construido a golpe de ritmo, carátulas icónicas y el reto de encontrar el titular exacto.',
+    id: 'round-one',
+    title: 'Round One',
+    year: '2026',
+    category: 'Lucha y cultura pop',
+    image: IMAGES.roundOne,
+    imageAlt: 'Campaña Round One del 12 al 18 de octubre: combates para jugar, ver y coleccionar',
+    imageBg: '#080204',
+    imageFit: 'cover',
+    short: 'Combates para jugar, ver y coleccionar en una semana con estética arcade, energía al máximo y barras de vida.',
     story:
-      'Convertir una selección musical en un recorrido visual con personalidad propia nos llevó a experimentar con contrastes fuertes y bloques limpios. El resultado tuvo energía desde el primer pantallazo.',
+      'Convertir los grandes clásicos de lucha en un recorrido visual con pegada propia nos permitió jugar con contrastes oscuros, tipografía contundente y guiños directos a los recreativos.',
     anecdote:
-      'La maquetación salió limpia en la primera ronda de revisión, mientras que la frase principal pasó por catorce borradores distintos entre risas.',
+      'La composición salió limpia a la primera ronda, mientras el debate sobre qué luchador merecía el protagonismo del banner nos dio para toda la tarde.',
     posterTheme: 'black',
     posterSymbol: 'grid',
   },
   {
-    id: 'semana-espacio',
-    title: 'Semana Mundial del Espacio',
-    year: '2023',
-    category: 'Ciencia y divulgación',
-    image: null,
-    imageAlt: 'Cartel editorial de la Semana Mundial del Espacio con trazado orbital geométrico',
-    short: 'Un recorrido por libros de astronomía, cine de ciencia ficción y tecnología pensado para quienes miran más allá.',
+    id: 'lado-coleccionista',
+    title: 'Tu lado más coleccionista',
+    year: '2026',
+    category: 'Figuras y colección',
+    image: IMAGES.collector,
+    imageAlt: 'Campaña Dale vida a tu lado más coleccionista con Fnac con figuras sobre una estantería',
+    imageBg: '#C8924A',
+    imageFit: 'cover',
+    short: 'Una vitrina cálida de figuras, Funkos y maquetas para darle protagonismo a las piezas que acaban en la mejor estantería.',
     story:
-      'El reto consistía en aterrizar categorías muy distintas bajo una misma atmósfera visual sin recargar la página. Apostamos por el contraste negro, el orden limpio y una navegación clara.',
+      'El reto consistía en reunir universos muy distintos —videojuegos, cine, fantasía y fotografía clásica— bajo una misma luz cálida y cuidada sin saturar la portada.',
     anecdote:
-      'Cada vez que entraba un cambio de última hora antes de subir la página, alguien soltaba el clásico aviso por chat como si estuviéramos en la sala de control de Houston.',
-    posterTheme: 'black',
+      'Cada vez que entraba una figura nueva en la selección, alguien de la 2ª planta confesaba que esa acabaría seguro en su estantería de casa.',
+    posterTheme: 'yellow',
     posterSymbol: 'orbit',
   },
   {
-    id: 'halloween',
-    title: 'Especial Halloween',
-    year: '2023',
-    category: 'Cine, cómics y terror',
-    image: null,
-    imageAlt: 'Cartel editorial del Especial Halloween sobre fondo amarillo intenso con gráfica nocturna',
-    short: 'Cine clásico, novelas inquietantes y el verdadero escalofrío de descubrir una errata justo después de pulsar publicar.',
+    id: 'mes-gaming',
+    title: 'Mes Gaming y Tecnología',
+    year: '2026',
+    category: 'Gaming y tecnología',
+    image: IMAGES.gaming,
+    imageAlt: 'Campaña Juega y equípate en Gaming y Tecnología hasta menos 50 por ciento',
+    imageBg: '#7D64A5',
+    imageFit: 'cover',
+    short: 'Un mes entero de periféricos, consolas y ofertas potentes con tipografía pixelada y ritmo de gran campaña.',
     story:
-      'Quisimos escapar de los tópicos saturados y construir una selección de terror elegante, legible y con guiños cómplices para lectores y cinéfilos. Funcionó tan bien que marcó el tono de las campañas de otoño siguientes.',
+      'Preparamos una batería completa de creatividades y escaparates para acompañar casi un mes de promociones en gaming y tecnología, manteniendo siempre la claridad del mensaje y la fuerza visual.',
     anecdote:
-      'El susto más grande de aquella semana no salió de ninguna película, sino de un correo con asunto urgente enviado un viernes a las seis y cincuenta y nueve de la tarde.',
-    posterTheme: 'yellow',
+      'Entre ajustes de descuentos, códigos de producto y creatividades de última hora, terminamos el mes casi tan equipados como el protagonista del banner.',
+    posterTheme: 'black',
     posterSymbol: 'moon',
   },
 ];

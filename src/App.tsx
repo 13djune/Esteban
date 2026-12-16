@@ -475,7 +475,7 @@ export function App() {
           </div>
         </section>
 
-        {/* 5. "MIS GREATEST HITS." (3x2 FOTOS GRANDES CON DEGRADADO INFERIOR) */}
+        {/* 5. "MIS GREATEST HITS." (3x2 BANNERS UNIFORMES 2026) */}
         <section id="hits" className="bg-white py-20 md:py-28">
           <div className="max-w-[1240px] mx-auto px-5 sm:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
@@ -484,46 +484,58 @@ export function App() {
                   Mis Greatest Hits.
                 </h2>
                 <p className="text-base sm:text-lg text-[#52525B] mt-3 leading-relaxed">
-                  Seis campañas que guardo con especial cariño. Pulsa sobre cualquiera para leer la anécdota interna.
+                  Seis campañas de 2026 que guardo con especial cariño. Pulsa sobre cualquiera para leer la anécdota interna.
                 </p>
               </div>
               <span className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#52525B]">
-                Selección 2022–2026
+                Selección 2026
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {PROJECTS_DATA.map((project) => {
                 const resolvedImage = project.image;
+                const isContainBottom = project.imageFit === 'contain-bottom';
 
                 return (
-                  <article key={project.id} className="group">
+                  <article key={project.id} className="group h-full">
                     <button
                       type="button"
                       onClick={() => setSelectedProjectId(project.id)}
-                      className="relative block w-full aspect-[4/3] overflow-hidden bg-[#111111] text-left cursor-pointer focus-visible:outline-2"
+                      className="w-full h-full flex flex-col border-2 border-[#111111] bg-white text-left cursor-pointer focus-visible:outline-2 hover:-translate-y-1 transition-transform duration-200"
                     >
-                      {resolvedImage ? (
-                        <img
-                          src={resolvedImage}
-                          alt={project.imageAlt}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <ProjectPoster project={project} />
-                      )}
+                      <div
+                        className="w-full aspect-[480/302] overflow-hidden border-b-2 border-[#111111] flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: project.imageBg || '#111111' }}
+                      >
+                        {resolvedImage ? (
+                          <img
+                            src={resolvedImage}
+                            alt={project.imageAlt}
+                            className={`w-full h-full transition-transform duration-500 group-hover:scale-[1.03] ${
+                              isContainBottom
+                                ? 'object-contain object-center'
+                                : 'object-cover object-center'
+                            }`}
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <ProjectPoster project={project} />
+                        )}
+                      </div>
 
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent flex flex-col justify-end p-5 sm:p-6">
-                        <span className="inline-block self-start bg-[#FFCC00] text-[#111111] font-mono-tabular text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5">
-                          {project.category} / {project.year}
-                        </span>
-                        <h3 className="font-display text-3xl uppercase text-white leading-[0.95] mt-2.5">
-                          {project.title}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-white/85 mt-1.5 line-clamp-2 leading-snug">
-                          {project.short}
-                        </p>
+                      <div className="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                          <span className="inline-block bg-[#FFCC00] text-[#111111] font-mono-tabular text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5">
+                            {project.category} / {project.year}
+                          </span>
+                          <h3 className="font-display text-3xl uppercase text-[#111111] leading-[0.95] mt-2.5 group-hover:underline underline-offset-4 decoration-[#FFCC00] decoration-2">
+                            {project.title}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-[#52525B] mt-2 line-clamp-2 leading-snug">
+                            {project.short}
+                          </p>
+                        </div>
                       </div>
                     </button>
                   </article>
@@ -765,12 +777,19 @@ export function App() {
             className="bg-white text-[#111111] max-w-2xl w-full border-2 border-[#111111] max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="aspect-[16/10] w-full bg-[#111111] border-b-2 border-[#111111] overflow-hidden">
+            <div
+              className="aspect-[480/302] w-full border-b-2 border-[#111111] overflow-hidden flex items-center justify-center"
+              style={{ backgroundColor: selectedProject.imageBg || '#111111' }}
+            >
               {selectedProject.image ? (
                 <img
                   src={selectedProject.image}
                   alt={selectedProject.imageAlt}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full ${
+                    selectedProject.imageFit === 'contain-bottom'
+                      ? 'object-contain object-center'
+                      : 'object-cover object-center'
+                  }`}
                   referrerPolicy="no-referrer"
                 />
               ) : (

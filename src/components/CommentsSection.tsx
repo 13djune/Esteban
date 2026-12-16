@@ -201,6 +201,14 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
         {/* Signing form */}
         <form
           onSubmit={handleRequestSubmit}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') {
+              e.nativeEvent.stopPropagation();
+            }
+          }}
+          onKeyUp={(e) => {
+            e.nativeEvent.stopPropagation();
+          }}
           className="mt-10 bg-[#F4F4F5] border border-[#E4E4E7] p-6 sm:p-8"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

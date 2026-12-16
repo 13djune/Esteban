@@ -612,22 +612,39 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
     }
   }, []);
 
-  // Keyboard controls
+  // Keyboard controls — active ONLY while playing, visible on screen, and outside any form field
   useEffect(() => {
+    if (!isPlaying || isVictory || isGameOver) {
+      keysRef.current = { left: false, right: false, jump: false, down: false };
+      return;
+    }
+
+    const isEditableTarget = (el: EventTarget | null): boolean => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        el.isContentEditable ||
+        Boolean(el.closest('input, textarea, select, [contenteditable="true"], form'))
+      );
+    };
+
+    const isCanvasVisible = (): boolean => {
+      const canvas = canvasRef.current;
+      if (!canvas) return false;
+      const rect = canvas.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < window.innerHeight;
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
+      if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
         return;
       }
 
       const s = gameStateRef.current;
-      if (!s.isPlaying || s.isVictory || s.isGameOver) {
+      if (!s.isPlaying || s.isVictory || s.isGameOver || !isCanvasVisible()) {
         return;
       }
 
@@ -636,16 +653,24 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       } else if (['ArrowRight', 'KeyD'].includes(e.code)) {
         keysRef.current.right = true;
       } else if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
-        e.preventDefault();
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+          e.preventDefault();
+        }
         keysRef.current.jump = true;
         doJump();
       } else if (['ArrowDown', 'KeyS'].includes(e.code)) {
-        e.preventDefault();
+        if (e.code === 'ArrowDown') {
+          e.preventDefault();
+        }
         startDuck();
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
+        return;
+      }
+
       if (['ArrowLeft', 'KeyA'].includes(e.code)) {
         keysRef.current.left = false;
       } else if (['ArrowRight', 'KeyD'].includes(e.code)) {
@@ -657,13 +682,22 @@ export const OfficeRunner: React.FC<OfficeRunnerProps> = ({
       }
     };
 
+    const handleFocusIn = (e: FocusEvent) => {
+      if (isEditableTarget(e.target)) {
+        keysRef.current = { left: false, right: false, jump: false, down: false };
+        stopDuck();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('focusin', handleFocusIn);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('focusin', handleFocusIn);
     };
-  }, [doJump, startDuck, stopDuck]);
+  }, [isPlaying, isVictory, isGameOver, doJump, startDuck, stopDuck]);
 
   const startGame = () => {
     const { plats, items, hazards } = buildLevel();
