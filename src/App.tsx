@@ -151,6 +151,10 @@ export function App() {
   } | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState<number | null>(null);
+  const [activeCollagePhoto, setActiveCollagePhoto] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
   const [redeemedCoupons, setRedeemedCoupons] = useState<string[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [niloMuted, setNiloMuted] = useState(true);
@@ -206,12 +210,14 @@ export function App() {
   }, []);
 
   const showPrevMemory = useCallback(() => {
+    setActiveCollagePhoto(null);
     setSelectedMemoryIndex((prev) =>
       prev === null ? null : (prev - 1 + MEMORIES_DATA.length) % MEMORIES_DATA.length
     );
   }, []);
 
   const showNextMemory = useCallback(() => {
+    setActiveCollagePhoto(null);
     setSelectedMemoryIndex((prev) =>
       prev === null ? null : (prev + 1) % MEMORIES_DATA.length
     );
@@ -220,11 +226,15 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (activeCollagePhoto) {
+          setActiveCollagePhoto(null);
+          return;
+        }
         setActiveModal(null);
         setSelectedProjectId(null);
         setSelectedMemoryIndex(null);
         setMobileMenuOpen(false);
-      } else if (selectedMemoryIndex !== null && MEMORIES_DATA.length > 1) {
+      } else if (selectedMemoryIndex !== null && !activeCollagePhoto && MEMORIES_DATA.length > 1) {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
           showPrevMemory();
@@ -236,7 +246,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedMemoryIndex, showPrevMemory, showNextMemory]);
+  }, [selectedMemoryIndex, activeCollagePhoto, showPrevMemory, showNextMemory]);
 
   const handleRedeemCoupon = (id: string, code: string, note: string) => {
     if (!redeemedCoupons.includes(id)) {
@@ -811,19 +821,66 @@ export function App() {
                 <button
                   key={photo.id}
                   type="button"
-                  onClick={() => setSelectedMemoryIndex(idx)}
+                  onClick={() => {
+                    setActiveCollagePhoto(null);
+                    setSelectedMemoryIndex(idx);
+                  }}
                   aria-label={`Ampliar foto: ${photo.alt}`}
                   className="group aspect-square w-full overflow-hidden border-2 border-[#111111] bg-[#111111] shadow-[3px_3px_0px_#111111] hover:-translate-y-0.5 transition-transform duration-200 cursor-pointer focus-visible:outline-2"
                 >
-                  <img
-                    src={photo.thumb || photo.src}
-                    alt={photo.alt}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    style={{ objectPosition: photo.objectPosition || '50% 50%' }}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                  />
+                  {photo.collage && photo.collage.length > 0 ? (
+                    <div className="w-full h-full grid grid-rows-[3fr_4fr_3fr] gap-[2px] bg-[#111111]">
+                      <div className="grid grid-cols-3 gap-[2px] min-h-0">
+                        {photo.collage.slice(0, 3).map((item) => (
+                          <img
+                            key={item.src}
+                            src={item.thumb || item.src}
+                            alt={item.alt}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                          />
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-2 gap-[2px] min-h-0">
+                        {photo.collage.slice(3, 5).map((item) => (
+                          <img
+                            key={item.src}
+                            src={item.thumb || item.src}
+                            alt={item.alt}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                          />
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-3 gap-[2px] min-h-0">
+                        {photo.collage.slice(5, 8).map((item) => (
+                          <img
+                            key={item.src}
+                            src={item.thumb || item.src}
+                            alt={item.alt}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <img
+                      src={photo.thumb || photo.src}
+                      alt={photo.alt}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      style={{ objectPosition: photo.objectPosition || '50% 50%' }}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
                 </button>
               ))}
             </div>
@@ -1019,23 +1076,41 @@ export function App() {
       {selectedMemory && (
         <div
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 sm:p-8"
-          onClick={() => setSelectedMemoryIndex(null)}
+          onClick={() => {
+            setActiveCollagePhoto(null);
+            setSelectedMemoryIndex(null);
+          }}
           role="dialog"
           aria-modal="true"
           aria-label="Galería del álbum de recuerdos"
         >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedMemoryIndex(null);
-            }}
-            className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 bg-white text-[#111111] border-2 border-[#111111] px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[#FFCC00] transition-colors cursor-pointer"
-          >
-            Cerrar
-          </button>
+          <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2">
+            {activeCollagePhoto && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveCollagePhoto(null);
+                }}
+                className="bg-[#FFCC00] text-[#111111] border-2 border-[#111111] px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-white transition-colors cursor-pointer"
+              >
+                Ver collage
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveCollagePhoto(null);
+                setSelectedMemoryIndex(null);
+              }}
+              className="bg-white text-[#111111] border-2 border-[#111111] px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[#FFCC00] transition-colors cursor-pointer"
+            >
+              Cerrar
+            </button>
+          </div>
 
-          {MEMORIES_DATA.length > 1 && (
+          {!activeCollagePhoto && MEMORIES_DATA.length > 1 && (
             <button
               type="button"
               onClick={(e) => {
@@ -1050,18 +1125,50 @@ export function App() {
           )}
 
           <div
-            className="max-w-4xl max-h-[85vh] flex items-center justify-center px-12 sm:px-16"
+            className="max-w-5xl max-h-[85vh] w-full flex items-center justify-center px-12 sm:px-16"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={selectedMemory.src}
-              alt={selectedMemory.alt}
-              className="max-w-full max-h-[85vh] object-contain border-2 border-white bg-[#111111] shadow-2xl"
-              referrerPolicy="no-referrer"
-            />
+            {activeCollagePhoto ? (
+              <img
+                src={activeCollagePhoto.src}
+                alt={activeCollagePhoto.alt}
+                className="max-w-full max-h-[85vh] object-contain border-2 border-white bg-[#111111] shadow-2xl"
+                referrerPolicy="no-referrer"
+              />
+            ) : selectedMemory.collage && selectedMemory.collage.length > 0 ? (
+              <div className="w-full max-h-[85vh] overflow-y-auto bg-[#111111] border-2 border-white p-2 sm:p-3 shadow-2xl">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+                  {selectedMemory.collage.map((item) => (
+                    <button
+                      key={item.src}
+                      type="button"
+                      onClick={() => setActiveCollagePhoto({ src: item.src, alt: item.alt })}
+                      aria-label={`Ampliar escena: ${item.alt}`}
+                      className="group aspect-[4/3] w-full overflow-hidden border border-white/25 hover:border-[#FFCC00] bg-[#1C1C1C] cursor-pointer transition-colors"
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.alt}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <img
+                src={selectedMemory.src}
+                alt={selectedMemory.alt}
+                className="max-w-full max-h-[85vh] object-contain border-2 border-white bg-[#111111] shadow-2xl"
+                referrerPolicy="no-referrer"
+              />
+            )}
           </div>
 
-          {MEMORIES_DATA.length > 1 && (
+          {!activeCollagePhoto && MEMORIES_DATA.length > 1 && (
             <button
               type="button"
               onClick={(e) => {

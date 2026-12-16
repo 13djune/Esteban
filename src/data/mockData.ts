@@ -98,6 +98,11 @@ export interface MemoryPhoto {
   caption: string;
   tag: string;
   objectPosition?: string;
+  collage?: {
+    src: string;
+    thumb?: string;
+    alt: string;
+  }[];
 }
 
 export const PROJECTS_DATA: ProjectItem[] = [
@@ -664,5 +669,56 @@ export const MEMORIES_DATA: MemoryPhoto[] = [
     caption: 'Calma absoluta en mitad de la semana de deadlines.',
     tag: 'Humor',
     objectPosition: '50% 50%',
+  },
+  {
+    id: 'collage-funkos',
+    src: '/assets/aistudio/MicrosoftTeams-image__1__af59368d.png',
+    thumb: '/assets/album-thumbs/funko-faraon.jpg',
+    alt: 'Collage de las aventuras en versión Funko Pop del equipo de la 2ª planta',
+    title: 'Colección Funko del equipo',
+    caption: 'Ocho universos alternativos en versión Funko Pop.',
+    tag: 'Collage',
+    collage: [
+      {
+        src: '/assets/aistudio/image__22__531701bc.jpg',
+        thumb: '/assets/album-thumbs/funko-bunker-dentro.jpg',
+        alt: 'Versión Funko Pop del equipo refugiado dentro del búnker de lujo',
+      },
+      {
+        src: '/assets/aistudio/image__24__a8162b10.jpg',
+        thumb: '/assets/album-thumbs/funko-apple.jpg',
+        alt: 'Versión Funko Pop en presentación de Apple con un iPhone gigante sobre el equipo',
+      },
+      {
+        src: '/assets/aistudio/image__29__5de1ff25.jpg',
+        thumb: '/assets/album-thumbs/funko-bunker-fuera.jpg',
+        alt: 'Versión Funko Pop desde el sillón del búnker mirando al equipo fuera',
+      },
+      {
+        src: '/assets/aistudio/image__19__24815dd3.jpg',
+        thumb: '/assets/album-thumbs/funko-napoleon.jpg',
+        alt: 'Versión Funko Pop de Napoleón frente al equipo en París',
+      },
+      {
+        src: '/assets/aistudio/image__26__fddfd773.jpg',
+        thumb: '/assets/album-thumbs/funko-coliseo.jpg',
+        alt: 'Versión Funko Pop en el Coliseo romano como emperador con el equipo de gladiadores',
+      },
+      {
+        src: '/assets/aistudio/image__23__3bd8fcac.jpg',
+        thumb: '/assets/album-thumbs/funko-oficina.jpg',
+        alt: 'Versión Funko Pop en la oficina en plena persecución de película',
+      },
+      {
+        src: '/assets/aistudio/image__21__6e6ccff5.jpg',
+        thumb: '/assets/album-thumbs/funko-pirata.jpg',
+        alt: 'Versión Funko Pop de capitán pirata con el equipo en la plancha del barco',
+      },
+      {
+        src: '/assets/aistudio/MicrosoftTeams-image__1__af59368d.png',
+        thumb: '/assets/album-thumbs/funko-faraon.jpg',
+        alt: 'Versión Funko Pop de faraón egipcio en el trono rodeado del equipo',
+      },
+    ],
   },
 ];
