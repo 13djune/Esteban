@@ -10,6 +10,8 @@ import {
   Luggage,
   Stamp,
   MapPin,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { playVictorySound } from '../utils/audio';
 
@@ -82,10 +84,12 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
   );
   const [stampIdx, setStampIdx] = useState(0);
   const [dodgeCount, setDodgeCount] = useState(0);
+  const [videoMuted, setVideoMuted] = useState(true);
   const posRef = useRef({ x: 0, y: 0 });
   const stayBtnRef = useRef<HTMLButtonElement | null>(null);
   const stampRef = useRef<HTMLButtonElement | null>(null);
   const planeRef = useRef<HTMLSpanElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // Smooth continuous flight animation for the little plane across MAD / MGA
   useEffect(() => {
@@ -177,6 +181,17 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
     });
   };
 
+  const toggleVideoSound = () => {
+    setVideoMuted((prev) => {
+      const next = !prev;
+      if (videoRef.current) {
+        videoRef.current.muted = next;
+        videoRef.current.play().catch(() => {});
+      }
+      return next;
+    });
+  };
+
   const handleStayClick = () => {
     confetti({
       particleCount: 70,
@@ -187,33 +202,16 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
 
     onOpenModal({
       title: '¡Lo conseguiste! Me has pillado',
-      wide: true,
       body: (
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 sm:gap-6 items-center text-[#111111]">
-          <div className="sm:col-span-5 flex justify-center">
-            <div className="w-full max-w-[230px] sm:max-w-none aspect-[9/16] max-h-[420px] border-2 border-[#111111] bg-[#111111] overflow-hidden shadow-[4px_4px_0px_#FFCC00]">
-              <video
-                src="/assets/aistudio/MicrosoftTeams-video__1__580b8879.mp4"
-                autoPlay
-                loop
-                playsInline
-                controls
-                aria-label="Vídeo sorpresa de Esteban celebrando en el comedor"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-
-          <div className="sm:col-span-7 space-y-4">
-            <p className="text-base leading-relaxed font-medium">
-              Menudos reflejos, ni el último briefing del viernes corría tan rápido. Si pudiera quedarme un rato más en la 2ª planta con vosotros, lo haría sin pensarlo dos veces.
-            </p>
-            <p className="text-sm sm:text-base text-[#52525B] leading-relaxed">
-              Aunque el billete a Nicaragua ya tiene fecha, os llevo conmigo en cada buen recuerdo. Prometo videollamadas, fotos desde allí y pasar a daros un abrazo enorme en cuanto pise de nuevo Madrid.
-            </p>
-            <div className="p-3.5 bg-[#FFCC00] border-2 border-[#111111] font-mono-tabular text-xs font-bold uppercase text-center">
-              Vale desbloqueado: hueco reservado siempre en la 2ª planta
-            </div>
+        <div className="space-y-4 text-[#111111]">
+          <p className="text-base leading-relaxed font-medium">
+            Menudos reflejos, ni el último briefing del viernes corría tan rápido. Si pudiera quedarme un rato más en la 2ª planta con vosotros, lo haría sin pensarlo dos veces.
+          </p>
+          <p className="text-sm sm:text-base text-[#52525B] leading-relaxed">
+            Aunque el billete a Nicaragua ya tiene fecha, os llevo conmigo en cada buen recuerdo. Prometo videollamadas, fotos desde allí y pasar a daros un abrazo enorme en cuanto pise de nuevo Madrid.
+          </p>
+          <div className="p-3.5 bg-[#FFCC00] border-2 border-[#111111] font-mono-tabular text-xs font-bold uppercase text-center">
+            Vale desbloqueado: hueco reservado siempre en la 2ª planta
           </div>
         </div>
       ),
@@ -238,8 +236,8 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
             Cuatro años resumidos en un último ticket de despedida rumbo a Nicaragua. Pulsa los artículos para meterlos en la maleta o cambia el sello del ticket.
           </p>
 
-          {/* Dynamic serrated thermal receipt + boarding pass keepsake */}
-          <div className="mt-12 mb-14 flex justify-center">
+          {/* Dynamic serrated thermal receipt + farewell video side by side */}
+          <div className="mt-12 mb-14 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-10">
             <div className="relative w-full max-w-[445px] -rotate-1 hover:rotate-0 transition-transform duration-300 text-left drop-shadow-[0_18px_24px_rgba(17,17,17,0.22)]">
               <ReceiptEdge />
 
@@ -443,6 +441,55 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
               </div>
 
               <ReceiptEdge flip />
+            </div>
+
+            {/* Celebration video framed right beside the cart summary */}
+            <div className="w-full max-w-[355px] sm:max-w-[370px] rotate-1 hover:rotate-0 transition-transform duration-300 bg-white border-2 border-[#111111] p-3 text-left shadow-[8px_8px_0px_#111111]">
+              <div className="w-full aspect-[9/16] bg-[#111111] border-2 border-[#111111] overflow-hidden">
+                <video
+                  ref={videoRef}
+                  src="/assets/aistudio/MicrosoftTeams-video__1__580b8879.mp4"
+                  autoPlay
+                  muted={videoMuted}
+                  loop
+                  playsInline
+                  controls
+                  onVolumeChange={(e) => {
+                    const el = e.currentTarget;
+                    setVideoMuted(el.muted || el.volume === 0);
+                  }}
+                  aria-label="Vídeo de Esteban celebrando en el comedor"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-display text-xl uppercase leading-none text-[#111111]">
+                    Bonus de despedida
+                  </p>
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#52525B] mt-1">
+                    Edición especial comedor
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleVideoSound}
+                  className="inline-flex items-center gap-1.5 border-2 border-[#111111] bg-[#FFCC00] hover:bg-[#111111] hover:text-[#FFCC00] text-[#111111] px-2.5 py-1.5 font-mono-tabular text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
+                >
+                  {videoMuted ? (
+                    <>
+                      <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                      Activar sonido
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Silenciar
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
