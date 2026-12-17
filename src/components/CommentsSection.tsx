@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AlertTriangle, Lock } from 'lucide-react';
 import { fetchComments, addComment, CommentData } from '../firebase';
 import { downloadDedicationsWallImage } from '../utils/exportDedicationsWall';
@@ -54,7 +54,45 @@ const STICKY_COLORS = [
 
 const FALLBACK_PASTELS = STICKY_COLORS.map((c) => c.hex);
 
-const TILT_CLASSES = ['-rotate-1', 'rotate-1', '-rotate-[0.6deg]', 'rotate-[0.8deg]'];
+const TILT_CLASSES = [
+  '-rotate-[1.4deg]',
+  'rotate-[1.2deg]',
+  '-rotate-[0.9deg]',
+  'rotate-[1.4deg]',
+  '-rotate-[1.1deg]',
+  'rotate-[0.9deg]',
+];
+
+function useMasonryCols(): number {
+  const [cols, setCols] = useState<number>(() => {
+    if (typeof window === 'undefined') return 3;
+    if (window.innerWidth >= 1024) return 3;
+    if (window.innerWidth >= 640) return 2;
+    return 1;
+  });
+
+  useEffect(() => {
+    const updateCols = () => {
+      if (window.innerWidth >= 1024) setCols(3);
+      else if (window.innerWidth >= 640) setCols(2);
+      else setCols(1);
+    };
+    updateCols();
+    window.addEventListener('resize', updateCols);
+    return () => window.removeEventListener('resize', updateCols);
+  }, []);
+
+  return cols;
+}
+
+function estimateNoteWeight(text: string): number {
+  const paragraphs = text.replace(/\r\n/g, '\n').split('\n');
+  let lines = 0;
+  for (const p of paragraphs) {
+    lines += Math.max(1, Math.ceil(p.trim().length / 36));
+  }
+  return 165 + lines * 26;
+}
 
 function resolvePastelColor(color: string | undefined, index: number): string {
   if (!color) return FALLBACK_PASTELS[index % FALLBACK_PASTELS.length];
@@ -80,6 +118,45 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const masonryCols = useMasonryCols();
+
+  const noteColumns = useMemo(() => {
+    const activeCols = Math.max(1, Math.min(masonryCols, comments.length || 1));
+    const columns: Array<Array<{ note: CommentData; idx: number }>> = Array.from(
+      { length: activeCols },
+      () => []
+    );
+    const colHeights = new Array<number>(activeCols).fill(0);
+    const PINNED_TOP_COUNT = 6;
+
+    comments.forEach((note, idx) => {
+      let targetCol = 0;
+
+      if (idx < PINNED_TOP_COUNT) {
+        // Keep the first 6 chronological dedications strictly at the top rows
+        const requiredRow = Math.floor(idx / activeCols);
+        let bestHeight = Infinity;
+        for (let c = 0; c < activeCols; c++) {
+          if (columns[c].length === requiredRow && colHeights[c] < bestHeight) {
+            bestHeight = colHeights[c];
+            targetCol = c;
+          }
+        }
+      } else {
+        // Pack all remaining notes organically into the shortest column underneath
+        for (let c = 1; c < activeCols; c++) {
+          if (colHeights[c] < colHeights[targetCol]) {
+            targetCol = c;
+          }
+        }
+      }
+
+      columns[targetCol].push({ note, idx });
+      colHeights[targetCol] += estimateNoteWeight(note.text || '');
+    });
+
+    return columns;
+  }, [comments, masonryCols]);
 
   useEffect(() => {
     let active = true;
@@ -341,49 +418,54 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ onToast }) => 
             </p>
           </div>
         ) : (
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-            {comments.map((note, idx) => {
-              const bgHex = resolvePastelColor(note.color, idx);
-              const tiltClass = TILT_CLASSES[idx % TILT_CLASSES.length];
+          <div className="mt-12 flex items-start gap-6 sm:gap-7">
+            {noteColumns.map((colNotes, colIdx) => (
+              <div key={colIdx} className="flex-1 min-w-0 flex flex-col gap-6 sm:gap-7">
+                {colNotes.map(({ note, idx }) => {
+                  const bgHex = resolvePastelColor(note.color, idx);
+                  const tiltClass = TILT_CLASSES[idx % TILT_CLASSES.length];
+                  const tapeTilt = idx % 2 === 0 ? '-rotate-1' : 'rotate-1';
 
-              return (
-                <article
-                  key={note.id || `${note.author}-${idx}`}
-                  className={`relative p-6 pt-8 text-[#111111] transition-transform hover:rotate-0 ${tiltClass}`}
-                  style={{
-                    backgroundColor: bgHex,
-                    boxShadow: '0 8px 20px rgba(17, 17, 17, 0.08)',
-                  }}
-                >
-                  <div
-                    className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 bg-white/65 border border-[#111111]/10"
-                    aria-hidden="true"
-                  />
+                  return (
+                    <article
+                      key={note.id || `${note.author}-${idx}`}
+                      className={`relative p-6 pt-8 text-[#111111] border border-[#111111]/10 transition-transform duration-200 hover:rotate-0 hover:-translate-y-0.5 hover:z-10 ${tiltClass}`}
+                      style={{
+                        backgroundColor: bgHex,
+                        boxShadow: '0 10px 22px rgba(17, 17, 17, 0.10)',
+                      }}
+                    >
+                      <div
+                        className={`absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 bg-[#FFFDF5]/80 border border-[#111111]/10 ${tapeTilt}`}
+                        aria-hidden="true"
+                      />
 
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <span className="text-2xl leading-none" aria-hidden="true">
-                      {note.emoji || '💛'}
-                    </span>
-                    <span className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#111111]/65">
-                      {formatDate(note.createdAt)}
-                    </span>
-                  </div>
+                      <div className="flex items-center justify-between gap-3 mb-4">
+                        <span className="text-2xl leading-none" aria-hidden="true">
+                          {note.emoji || '💛'}
+                        </span>
+                        <span className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#111111]/65">
+                          {formatDate(note.createdAt)}
+                        </span>
+                      </div>
 
-                  <p className="text-sm sm:text-base text-[#111111] leading-relaxed whitespace-pre-line">
-                    {note.text}
-                  </p>
+                      <p className="text-sm sm:text-base text-[#111111] leading-relaxed whitespace-pre-line break-words">
+                        {note.text}
+                      </p>
 
-                  <div className="mt-6 pt-3 border-t border-[#111111]/15 flex items-center justify-between">
-                    <p className="font-display text-xl uppercase tracking-wide text-[#111111]">
-                      {note.author}
-                    </p>
-                    <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#111111]/60">
-                      Equipo Fnac
-                    </span>
-                  </div>
-                </article>
-              );
-            })}
+                      <div className="mt-5 pt-3 border-t border-[#111111]/15 flex items-center justify-between gap-2">
+                        <p className="font-display text-xl uppercase tracking-wide text-[#111111]">
+                          {note.author}
+                        </p>
+                        <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#111111]/60 shrink-0">
+                          Equipo Fnac
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>

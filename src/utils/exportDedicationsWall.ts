@@ -130,13 +130,35 @@ export async function downloadDedicationsWallImage(
     return { note, lines, cardHeight };
   });
 
-  // Chronological left-to-right masonry placement
+  // Keep the first 6 chronological dedications at the top rows, then pack organically underneath
   const colHeights = new Array<number>(cols).fill(headerHeight);
+  const colCounts = new Array<number>(cols).fill(0);
+  const PINNED_TOP_COUNT = 6;
+
   const placements = measuredNotes.map((item, idx) => {
-    const col = idx % cols;
+    let col = 0;
+
+    if (idx < PINNED_TOP_COUNT) {
+      const requiredRow = Math.floor(idx / cols);
+      let bestHeight = Infinity;
+      for (let c = 0; c < cols; c++) {
+        if (colCounts[c] === requiredRow && colHeights[c] < bestHeight) {
+          bestHeight = colHeights[c];
+          col = c;
+        }
+      }
+    } else {
+      for (let c = 1; c < cols; c++) {
+        if (colHeights[c] < colHeights[col]) {
+          col = c;
+        }
+      }
+    }
+
     const x = gridStartX + col * (cardWidth + colGap);
     const y = colHeights[col];
     colHeights[col] += item.cardHeight + rowGap;
+    colCounts[col] += 1;
     return {
       ...item,
       x,
