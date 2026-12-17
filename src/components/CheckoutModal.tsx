@@ -64,6 +64,8 @@ const DODGE_LABELS = [
   '¡Vale, me has pillado!',
 ];
 
+const FAREWELL_VIDEO_URL = '/assets/aistudio/MicrosoftTeams-video__1__580b8879.mp4';
+
 const ReceiptEdge: React.FC<{ flip?: boolean }> = ({ flip = false }) => (
   <svg
     viewBox="0 0 420 14"
@@ -85,11 +87,13 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
   const [stampIdx, setStampIdx] = useState(0);
   const [dodgeCount, setDodgeCount] = useState(0);
   const [videoMuted, setVideoMuted] = useState(true);
+  const [videoSrc, setVideoSrc] = useState<string>('');
   const posRef = useRef({ x: 0, y: 0 });
   const stayBtnRef = useRef<HTMLButtonElement | null>(null);
   const stampRef = useRef<HTMLButtonElement | null>(null);
   const planeRef = useRef<HTMLSpanElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const isVideoVisibleRef = useRef(false);
 
   // Smooth continuous flight animation for the little plane across MAD / MGA
   useEffect(() => {
@@ -109,6 +113,110 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
       tween.kill();
     };
   }, []);
+
+  // Preload the short video into memory as a Blob URL so looping never stalls on HTTP range requests
+  useEffect(() => {
+    let active = true;
+    let objectUrl: string | null = null;
+    const controller = new AbortController();
+
+    fetch(FAREWELL_VIDEO_URL, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error('Video fetch failed');
+        return res.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setVideoSrc(objectUrl);
+      })
+      .catch(() => {
+        if (active) {
+          setVideoSrc(FAREWELL_VIDEO_URL);
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, []);
+
+  // Keep the video playing smoothly in an unbroken loop and recover from any frame stall
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !videoSrc) return;
+
+    video.defaultMuted = true;
+    video.loop = true;
+
+    const ensurePlaying = () => {
+      if (!video) return;
+      if (video.paused || video.ended) {
+        if (video.ended) {
+          video.currentTime = 0;
+        }
+        video.play().catch(() => {
+          // If browser blocks unmuted autoplay, fall back to muted so the loop keeps moving
+          if (!video.muted) {
+            video.muted = true;
+            setVideoMuted(true);
+            video.play().catch(() => {});
+          }
+        });
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? false;
+        isVideoVisibleRef.current = visible;
+        if (visible) {
+          ensurePlaying();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(video);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && isVideoVisibleRef.current) {
+        ensurePlaying();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // Watchdog: if the video frame freezes while visible, nudge it seamlessly
+    let lastTime = -1;
+    const watchdog = window.setInterval(() => {
+      if (!isVideoVisibleRef.current || document.visibilityState !== 'visible') return;
+      if (video.readyState < 2) return;
+
+      const current = video.currentTime;
+      const duration = video.duration;
+      if (video.paused || video.ended) {
+        ensurePlaying();
+      } else if (lastTime >= 0 && Math.abs(current - lastTime) < 0.01) {
+        video.currentTime =
+          Number.isFinite(duration) && duration > 0 && current >= duration - 0.3
+            ? 0
+            : Math.min(current + 0.04, Math.max(0, (duration || 6) - 0.2));
+        video.play().catch(() => {});
+      }
+      lastTime = video.currentTime;
+    }, 1200);
+
+    ensurePlaying();
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearInterval(watchdog);
+    };
+  }, [videoSrc]);
 
   const toggleItem = (id: string) => {
     setCheckedIds((prev) =>
@@ -448,12 +556,41 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({ onOpenModal })
               <div className="w-full aspect-[9/16] bg-[#111111] border-2 border-[#111111] overflow-hidden">
                 <video
                   ref={videoRef}
-                  src="/assets/aistudio/MicrosoftTeams-video__1__580b8879.mp4"
+                  src={videoSrc || undefined}
                   autoPlay
                   muted={videoMuted}
                   loop
                   playsInline
-                  controls
+                  preload="auto"
+                  onCanPlay={(e) => {
+                    const el = e.currentTarget;
+                    if (el.paused) {
+                      el.play().catch(() => {});
+                    }
+                  }}
+                  onTimeUpdate={(e) => {
+                    const el = e.currentTarget;
+                    // Wrap cleanly before the trailing 22ms audio/video track mismatch at EOF
+                    if (
+                      Number.isFinite(el.duration) &&
+                      el.duration > 0.5 &&
+                      el.currentTime >= el.duration - 0.14
+                    ) {
+                      el.currentTime = 0;
+                      if (el.paused) {
+                        el.play().catch(() => {});
+                      }
+                    }
+                  }}
+                  onEnded={(e) => {
+                    const el = e.currentTarget;
+                    el.currentTime = 0;
+                    el.play().catch(() => {});
+                  }}
+                  onStalled={(e) => {
+                    const el = e.currentTarget;
+                    el.play().catch(() => {});
+                  }}
                   onVolumeChange={(e) => {
                     const el = e.currentTarget;
                     setVideoMuted(el.muted || el.volume === 0);
